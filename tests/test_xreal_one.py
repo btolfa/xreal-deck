@@ -1,6 +1,9 @@
 import asyncio
+import json
 import struct
 import unittest
+from enum import Enum
+from pathlib import Path
 
 import xreal_one as x
 from fake_glasses import FakeGlasses, frame, response
@@ -113,6 +116,31 @@ class Client(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(c.closed)
             with self.assertRaises(x.ConnectionClosed):
                 await c.get_id()
+
+
+ENUM_ARGS = {"set_dimmer": x.Dimmer, "set_spatial_mode": x.SpatialMode}
+
+
+class RecordedFrames(unittest.IsolatedAsyncioTestCase):
+    """Replays frames recorded on a One Pro (tests/fixtures): same request bytes, same decoded answer."""
+
+    async def test_replay(self) -> None:
+        exchanges = json.loads((Path(__file__).parent / "fixtures/one_pro_fw_1.9.1.json").read_text())["exchanges"]
+        async with FakeGlasses() as g:
+            for ex in exchanges:
+                with self.subTest(ex["call"], rx=ex["rx"]):
+                    tx, rx = bytes.fromhex(ex["tx"]), bytes.fromhex(ex["rx"])
+                    msg_id = struct.unpack_from(">H", tx)[0]
+                    g.answers[msg_id] = rx[10:]
+                    g.requests.clear()
+                    c = await x.XrealOne.connect("127.0.0.1", g.port)
+                    enum = ENUM_ARGS.get(ex["call"])
+                    args = [enum[a.upper()] for a in ex["args"]] if enum else ex["args"]
+                    result = await getattr(c, ex["call"])(*args)
+                    await c.close()
+                    self.assertEqual(x.encode_frame(msg_id, 1, tx[10:]), tx)
+                    self.assertEqual(g.requests, [(msg_id, tx[10:])])
+                    self.assertEqual(result.name.lower() if isinstance(result, Enum) else result, ex["result"])
 
 
 if __name__ == "__main__":

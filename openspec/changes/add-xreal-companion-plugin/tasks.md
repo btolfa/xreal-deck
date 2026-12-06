@@ -11,11 +11,11 @@
 - [x] 2.1 Cross-check the allow-listed msg_ids (version, id, brightness set, dimmer set, spatial mode get/set, stabilizer get/set) against one-xr, xreal-one-cli and GarfDev; write the table with sources into `docs/protocol.md` and verify each id is confirmed by at least two sources or marked unconfirmed
 - [x] 2.2 Write `py_modules/xreal_one.py`: frame codec, body codec (varint, f32, nested response), allow-list table, async client with reader task, txid dispatch, 2 s timeouts; verify `uv run python -m unittest tests/test_xreal_one.py` passes for encode/decode and an interleaved-event dispatch test using byte examples from the sources, and add `extra-paths = ["py_modules"]` to `ty.toml` so `mise run check` type-checks it
 - [x] 2.3 Add a `python -m xreal_one` CLI over the allow-listed operations only; verify `--help` lists no raw-send command
-- [ ] 2.4 Spike, glasses on the Mac, read-only: run version, id, spatial mode get and both stabilizer ids with GET; verify answers are sane, record the raw frames as fixtures in `tests/fixtures/`, and note the One Pro firmware version in `docs/protocol.md`
-- [ ] 2.5 Spike, reversible setters: set brightness, dimmer, spatial mode, stabilizer and set each back; verify the visible effect on the glasses and the status 0 answers, add the frames to fixtures, and drop any command that misbehaves from the allow-list
-- [ ] 2.6 Spike, two clients: open two connections to 52999 at once and send a getter on each; verify and record in `docs/protocol.md` whether both work (decides whether the panel keeps the connection open, per design risks)
-- [ ] 2.7 Check for a brightness or dimmer getter in the sources; if one is verified on the glasses, update the "Write-only settings" requirement in `specs/glasses-control/spec.md` before group 4; verify the decision is recorded in `docs/protocol.md`
-- [ ] 2.8 Extend the unit tests with the recorded fixtures; verify `uv run python -m unittest` passes
+- [x] 2.4 Spike, glasses on the Mac, read-only: run version, id, spatial mode get and both stabilizer ids with GET; verify answers are sane, record the raw frames as fixtures in `tests/fixtures/`, and note the One Pro firmware version in `docs/protocol.md`
+- [x] 2.5 Spike, reversible setters: set brightness, dimmer, spatial mode, stabilizer and set each back; verify the visible effect on the glasses and the status 0 answers, add the frames to fixtures, and drop any command that misbehaves from the allow-list
+- [x] 2.6 Spike, two clients: open two connections to 52999 at once and send a getter on each; verify and record in `docs/protocol.md` whether both work (decides whether the panel keeps the connection open, per design risks)
+- [x] 2.7 Check for a brightness or dimmer getter in the sources; if one is verified on the glasses, update the "Write-only settings" requirement in `specs/glasses-control/spec.md` before group 4; verify the decision is recorded in `docs/protocol.md`
+- [x] 2.8 Extend the unit tests with the recorded fixtures; verify `uv run python -m unittest` passes
 
 ## 3. Plugin skeleton
 
@@ -29,14 +29,14 @@
 
 ## 4. Backend: glasses control
 
-- [x] 4.1 In `main.py`, hold one client; implement `get_state` (connect with 2 s timeout, device info, spatial mode, stabilizer, last-set brightness/dimmer) and emit `connection` false on disconnect; verify with a unit test using a fake TCP server on localhost: connect, read state, server close → event emitted
-- [x] 4.2 Implement `set_brightness`, `set_dimmer`, `set_spatial_mode`, `set_stabilizer` returning ok or the error (status or timeout), no retries, last-set values cleared on disconnect; verify unit tests for accept, reject (status 10001) and timeout against the fake server
+- [x] 4.1 In `main.py`, hold one client; implement `get_state` (connect with 2 s timeout, device info, brightness, dimmer, spatial mode, stabilizer, all read from the glasses per 2.7) and emit `connection` false on disconnect; verify with a unit test using a fake TCP server on localhost: connect, read state, server close → event emitted
+- [x] 4.2 Implement `set_brightness`, `set_dimmer`, `set_spatial_mode`, `set_stabilizer` returning ok or the error (status or timeout), no retries; verify unit tests for accept, reject (status 10001) and timeout against the fake server
 
 ## 5. Profiles
 
 - [x] 5.1 Add built-in profiles and `profiles.json` storage in `DECKY_PLUGIN_SETTINGS_DIR` (atomic write, parse error surfaced, file deleted in `_uninstall`); verify unit tests for save, duplicate name refused, delete, built-ins not deletable, corrupt file reported
 - [x] 5.2 Implement `apply_profile` in order dimmer, brightness, stabilizer, spatial mode, stopping at the first failure and returning applied/failed; verify unit tests for full success, a rejection midway (later settings not sent) and partial profiles leaving other settings untouched
-- [x] 5.3 Implement `save_current_profile` including brightness/dimmer only when known; verify a unit test where brightness is unknown
+- [x] 5.3 Implement `save_current_profile` with all four settings read from the glasses (2.7); verify a unit test for the saved settings
 
 ## 6. QAM panel
 

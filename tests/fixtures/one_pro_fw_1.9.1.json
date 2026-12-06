@@ -1,0 +1,116 @@
+{
+  "source": "XREAL One Pro, firmware 1.9.1.20260820191100, recorded on a Mac with `python -m xreal_one --frames` (openspec tasks 2.4, 2.5)",
+  "exchanges": [
+    {
+      "call": "get_version",
+      "args": [],
+      "tx": "271d00000006800000011800",
+      "rx": "271d0000001c0000000122161214312e392e312e3230323630383230313931313030",
+      "result": "1.9.1.20260820191100"
+    },
+    {
+      "call": "get_id",
+      "args": [],
+      "tx": "272900000006800000011800",
+      "rx": "27290000001200000001220c120a58585858585858585858",
+      "result": "XXXXXXXXXX",
+      "note": "serial number replaced with X, same length"
+    },
+    {
+      "call": "get_brightness",
+      "args": [],
+      "tx": "271b00000006800000011800",
+      "rx": "271b000000080000000122021006",
+      "result": 6
+    },
+    {
+      "call": "get_dimmer",
+      "args": [],
+      "tx": "272600000006800000011800",
+      "rx": "2726000000080000000122021002",
+      "result": "theatre"
+    },
+    {
+      "call": "get_dimmer",
+      "args": [],
+      "tx": "272600000006800000011800",
+      "rx": "272600000006000000012200",
+      "result": "clear",
+      "note": "value 0 is left out"
+    },
+    {
+      "call": "get_spatial_mode",
+      "args": [],
+      "tx": "28b500000006800000011800",
+      "rx": "28b500000006000000012200",
+      "result": "anchor",
+      "note": "value 0 is left out"
+    },
+    {
+      "call": "get_spatial_mode",
+      "args": [],
+      "tx": "28b500000006800000011800",
+      "rx": "28b5000000080000000122021001",
+      "result": "follow"
+    },
+    {
+      "call": "get_stabilizer",
+      "args": [],
+      "tx": "28a600000006800000011800",
+      "rx": "28a6000000080000000122021001",
+      "result": true
+    },
+    {
+      "call": "get_stabilizer",
+      "args": [],
+      "tx": "28a600000006800000011800",
+      "rx": "28a600000006000000012200",
+      "result": false
+    },
+    {
+      "call": "set_brightness",
+      "args": [
+        2
+      ],
+      "tx": "271c00000008800000011a020802",
+      "rx": "271c00000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_dimmer",
+      "args": [
+        "clear"
+      ],
+      "tx": "272700000008800000011a020800",
+      "rx": "272700000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_dimmer",
+      "args": [
+        "theatre"
+      ],
+      "tx": "272700000008800000011a020802",
+      "rx": "272700000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_spatial_mode",
+      "args": [
+        "follow"
+      ],
+      "tx": "282c00000008800000011a020801",
+      "rx": "282c00000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_stabilizer",
+      "args": [
+        true
+      ],
+      "tx": "28a700000008800000011a020801",
+      "rx": "28a700000006000000012200",
+      "result": null
+    }
+  ]
+}

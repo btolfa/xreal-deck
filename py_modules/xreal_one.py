@@ -28,7 +28,9 @@ class Op(IntEnum):
 
     GET_VERSION = 0x271D
     GET_ID = 0x2729
+    GET_BRIGHTNESS = 0x271B
     SET_BRIGHTNESS = 0x271C
+    GET_DIMMER = 0x2726
     SET_DIMMER = 0x2727
     SET_SPATIAL_MODE = 0x282C
     GET_SPATIAL_MODE = 0x28B5
@@ -204,6 +206,12 @@ class XrealOne:
     async def get_id(self) -> str:
         return await self._get_str(Op.GET_ID)
 
+    async def get_brightness(self) -> int:
+        return await self._get_int(Op.GET_BRIGHTNESS)
+
+    async def get_dimmer(self) -> Dimmer:
+        return Dimmer(await self._get_int(Op.GET_DIMMER))
+
     async def get_spatial_mode(self) -> SpatialMode:
         return SpatialMode(await self._get_int(Op.GET_SPATIAL_MODE))
 
@@ -311,8 +319,10 @@ def _main() -> None:
     sub.add_parser("stabilizer", help="get, or set with a value").add_argument(
         "state", nargs="?", choices=["on", "off"]
     )
-    sub.add_parser("brightness", help="set 0-9").add_argument("level", type=int, choices=range(10))
-    sub.add_parser("dimmer", help="set").add_argument("level", choices=[d.name.lower() for d in Dimmer])
+    sub.add_parser("brightness", help="get, or set 0-9").add_argument("level", nargs="?", type=int, choices=range(10))
+    sub.add_parser("dimmer", help="get, or set with a value").add_argument(
+        "level", nargs="?", choices=[d.name.lower() for d in Dimmer]
+    )
     a = p.parse_args()
 
     def show(direction: str, raw: bytes) -> None:
@@ -334,8 +344,12 @@ def _main() -> None:
                     return "on" if await c.get_stabilizer() else "off"
                 case "stabilizer":
                     return await c.set_stabilizer(a.state == "on")
+                case "brightness" if a.level is None:
+                    return await c.get_brightness()
                 case "brightness":
                     return await c.set_brightness(a.level)
+                case "dimmer" if a.level is None:
+                    return (await c.get_dimmer()).name.lower()
                 case "dimmer":
                     return await c.set_dimmer(Dimmer[a.level.upper()])
         finally:

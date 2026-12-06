@@ -30,31 +30,34 @@ Body (protobuf wire format):
 
 ## Allow-list
 
-| Operation | msg_id | RPC id | one-xr / cli | GarfDev | SDK name | Status |
+Every id below was sent from a Mac to an XREAL One Pro on firmware 1.9.1.20260820191100 (openspec tasks 2.4-2.6).
+Each setter was set and set back, with its effect seen in the glasses and the value read back with its getter.
+
+| Operation | msg_id | RPC id | one-xr / cli | GarfDev | SDK name | One Pro 1.9.1 |
 |---|---|---|---|---|---|---|
-| get version | `0x271D` | 13 | yes | - | `NRGlassesGetSWVersion` | confirmed |
-| get id | `0x2729` | 25 | yes | - | `NRGlassesGetID` | confirmed |
-| set brightness 0-9 | `0x271C` | 12 | yes | - | `NRDisplaySetBrightnessLevel` | confirmed |
-| set dimmer 0 clear, 1 shade, 2 theatre | `0x2727` | 23 | yes | - | `NREcSetLevel` | confirmed |
-| set spatial mode | `0x282C` | 284 | - | yes | `NRGlassesSetSpaceMode` | confirmed (values only from GarfDev) |
-| get spatial mode | `0x28B5` | 421 | - | yes | outside the SDK table | **unconfirmed** |
-| get stabilizer | `0x28A6` | 406 | - | yes | outside the SDK table | **unconfirmed** |
-| set stabilizer | `0x28A7` | 407 | - | yes | outside the SDK table | **unconfirmed** |
+| get version | `0x271D` | 13 | yes | - | `NRGlassesGetSWVersion` | verified |
+| get id | `0x2729` | 25 | yes | - | `NRGlassesGetID` | verified |
+| get brightness 0-9 | `0x271B` | 11 | - | - | `NRDisplayGetBrightnessLevel` | verified |
+| set brightness 0-9 | `0x271C` | 12 | yes | - | `NRDisplaySetBrightnessLevel` | verified |
+| get dimmer | `0x2726` | 22 | - | - | `NREcGetLevel` | verified |
+| set dimmer 0 clear, 1 shade, 2 theatre | `0x2727` | 23 | yes | - | `NREcSetLevel` | verified |
+| set spatial mode | `0x282C` | 284 | - | yes | `NRGlassesSetSpaceMode` | verified |
+| get spatial mode | `0x28B5` | 421 | - | yes | outside the SDK table | verified |
+| get stabilizer | `0x28A6` | 406 | - | yes | outside the SDK table | verified |
+| set stabilizer | `0x28A7` | 407 | - | yes | outside the SDK table | verified |
 
-Spatial mode values (GarfDev): 0 Anchor, 1 Follow, 2 Side View, 3 UltraWide.
+Spatial mode values (GarfDev, matched on the glasses for 0 and 1): 0 Anchor, 1 Follow, 2 Side View, 3 UltraWide.
 
-The unconfirmed ids stay in the allow-list only until the Mac spike (openspec tasks 2.4, 2.5): an id that does not
-behave as described there is removed. The stabilizer get/set direction is settled by sending GET to both ids.
+## Spike results (One Pro, firmware 1.9.1.20260820191100)
 
-## Candidates, not in the allow-list
+Raw frames: [tests/fixtures/one_pro_fw_1.9.1.json](../tests/fixtures/one_pro_fw_1.9.1.json) (device id redacted).
 
-| Operation | msg_id | Evidence |
-|---|---|---|
-| get brightness | `0x271B` | SDK `NRDisplayGetBrightnessLevel` only |
-| get dimmer | `0x2726` | SDK `NREcGetLevel` only |
-
-Task 2.7 decides whether they join the allow-list after a read-only GET on the glasses.
-
-## Spike results
-
-Not run yet: the glasses have not been connected to the Mac.
+- All getters answer status 0 with the value in field 2; a value of 0 comes back as `22 00`.
+- **A GET body sent to a setter id is a SET.** `18 00` to `0x28A7` answered `22 00` and turned the stabilizer off:
+  the glasses read the missing value as 0. Never probe a setter id with GET to learn its direction.
+- Brightness and dimmer have working getters (`0x271B`, `0x2726`): after each set, the getter returns the value just
+  set. The plugin reads them instead of remembering the last value set.
+- Two clients: two connections to 52999 at once both get answers, and closing one leaves the other working. The
+  plugin may keep its connection open while other tools (XRGaming) use the glasses.
+- Unsolicited frames seen without a txid: `0x273D` (`18 02`, then `18 01`) and `0x278A` (`1a 07 08 <n> 15 <f32>`,
+  values about 42.8 and 32.6, likely temperatures). The client logs and drops them.

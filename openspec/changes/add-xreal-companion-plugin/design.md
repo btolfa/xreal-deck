@@ -63,10 +63,10 @@ retries.
 - Alternative: a new connection per request plus frontend polling. Rejected: unplug detection needs polling
   anyway, and events arriving on a fresh socket still need the same dispatch code.
 
-### Brightness/dimmer state kept in the backend
+### Every setting read from the glasses
 
-No getter is known, so the backend stores the last value the glasses accepted, per connection, and clears it on
-disconnect (spec: Write-only settings).
+The Mac spike found getters for brightness and dimmer (`docs/protocol.md`), so the backend keeps no setting state:
+`get_state` reads all four from the glasses.
 
 ### Profiles: one JSON file in `DECKY_PLUGIN_SETTINGS_DIR`
 
@@ -102,13 +102,14 @@ captured during the spike, plus the reader dispatch with an interleaved event. R
 - [msg_ids differ on One Pro firmware vs the 1S / 1.9.0 tables] → spike verifies every allow-listed command
   on the user's glasses before the plugin uses it; anything unverified is removed from the allow-list.
 - [Glasses allow only one client on 52999, or a second client kicks the first] → spike opens two connections at
-  once; if it conflicts, the panel holds the connection only while open and releases it on close.
+  once; if it conflicts, the panel holds the connection only while open and releases it on close. Spike: both
+  clients work, so the backend keeps its connection open.
 - [Unknown setter direction for stabilizer (0x28a6 vs 0x28a7)] → spike reads both ids with GET first;
-  only the one that answers to GET is the getter.
+  only the one that answers to GET is the getter. Spike: 0x28a6 is the getter; GET to 0x28a7 acted as a set to 0.
 - [Firmware update changes the protocol] → firmware version is shown in the panel; the README states the
   firmware versions it was tested on.
 - [Decky's Python older than 3.11] → check on the Deck before writing the backend; the module avoids newer syntax.
-- [No brightness getter] → panel shows no value until set; accepted, the spec says so.
+- [No brightness getter] → resolved: the spike verified getters for brightness and dimmer.
 
 ## Migration Plan
 
@@ -116,6 +117,6 @@ New plugin, nothing to migrate. Rollback: uninstall in the Decky UI (removes pro
 
 ## Open Questions
 
-- Does Decky's embedded Python match Python 3.11+? (Only affects syntax we may use.)
-- Will the spike find a brightness or dimmer getter? If yes, the "Write-only settings" requirement is updated
-  before implementation of the panel.
+- Resolved: Decky Loader v3.3.1 on the Deck embeds Python 3.14 (`docs/handoff.md`).
+- Resolved: the spike found brightness and dimmer getters; "Write-only settings" is replaced by the readback
+  requirement.

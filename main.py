@@ -55,15 +55,12 @@ class Plugin:
     host, port, timeout_s = HOST, PORT, TIMEOUT
     client: XrealOne | None = None
     info: Mapping[str, str] = MappingProxyType({})
-    # no getter is known for these: the last value the glasses accepted on this connection
-    known: Mapping[str, Any] = MappingProxyType({})
     _connect_lock: asyncio.Lock | None = None
 
     # --- connection ---------------------------------------------------------
 
     def _closed(self) -> None:
         self.client = None
-        self.known = {}
         asyncio.get_running_loop().create_task(decky.emit("connection", False))
 
     async def _connect(self) -> XrealOne:
@@ -77,7 +74,7 @@ class Plugin:
                 except XrealError:
                     await client.close()
                     raise
-                self.client, self.known = client, {}
+                self.client = client
             return self.client
 
     async def get_state(self) -> dict[str, Any]:
@@ -86,8 +83,10 @@ class Plugin:
         except XrealError as e:
             decky.logger.info("not connected: %s", e)
             return {"connected": False}
-        state: dict[str, Any] = {"connected": True, **self.info, "brightness": None, "dimmer": None, **self.known}
+        state: dict[str, Any] = {"connected": True, **self.info}
         try:
+            state["brightness"] = await c.get_brightness()
+            state["dimmer"] = (await c.get_dimmer()).name.lower()
             state["spatial_mode"] = (await c.get_spatial_mode()).name.lower()
             state["stabilizer"] = await c.get_stabilizer()
         except XrealError as e:
@@ -113,8 +112,6 @@ class Plugin:
         except XrealError as e:
             decky.logger.warning("set %s=%r failed: %s", setting, value, e)
             return {"ok": False, "error": _error(e)}
-        if setting in ("brightness", "dimmer"):
-            self.known = {**self.known, setting: value}
         return {"ok": True}
 
     async def set_brightness(self, level: int) -> dict[str, Any]:
@@ -179,7 +176,7 @@ class Plugin:
         state = await self.get_state()
         if not state["connected"] or "error" in state:
             return {"ok": False, "error": state.get("error", "not connected")}
-        profiles[name] = {k: state[k] for k in SETTINGS if state.get(k) is not None}
+        profiles[name] = {k: state[k] for k in SETTINGS}
         self._store(profiles)
         return {"ok": True}
 

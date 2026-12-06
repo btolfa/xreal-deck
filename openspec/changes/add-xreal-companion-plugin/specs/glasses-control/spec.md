@@ -38,29 +38,14 @@ On connect the plugin SHALL read and show the glasses' firmware version and devi
 
 ### Requirement: Current settings readback
 
-On connect and on every panel open, the plugin SHALL read the current spatial mode and stabilizer state from the
-glasses and show them, so changes made with the glasses' buttons are reflected.
+On connect and on every panel open, the plugin SHALL read the current brightness, dimmer, spatial mode and
+stabilizer state from the glasses and show them, so changes made with the glasses' buttons are reflected.
 
 #### Scenario: Spatial mode changed on the glasses
 
 - **GIVEN** the user switched spatial mode with the glasses' buttons
 - **WHEN** the user opens the panel
 - **THEN** the panel shows the spatial mode the glasses report
-
-### Requirement: Write-only settings show last value set
-
-Brightness and dimmer SHALL show the value the plugin last set successfully on the connected glasses and SHALL show
-no value after a new connection until the user sets one, because no getter is known for them.
-
-#### Scenario: Fresh connection
-
-- **WHEN** the plugin connects to the glasses
-- **THEN** the brightness and dimmer controls show no selected value
-
-#### Scenario: After a successful set
-
-- **WHEN** the user sets brightness to 6 and the glasses accept it
-- **THEN** the brightness control shows 6
 
 ### Requirement: Change a setting
 

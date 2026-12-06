@@ -50,14 +50,13 @@ SHALL stop at the first setting the glasses reject or do not answer, reporting w
 
 ### Requirement: Save current settings as a profile
 
-The user SHALL be able to save the current settings under a new name. The profile SHALL include spatial mode and
-stabilizer, plus brightness and dimmer only if they have a known value.
+The user SHALL be able to save the current settings under a new name. The profile SHALL include brightness, dimmer,
+spatial mode and stabilizer as read from the glasses.
 
-#### Scenario: Save with brightness unknown
+#### Scenario: Save current settings
 
-- **GIVEN** brightness and dimmer have no known value on this connection
 - **WHEN** the user saves the current settings as "Movie"
-- **THEN** "Movie" holds only spatial mode and stabilizer
+- **THEN** "Movie" holds the brightness, dimmer, spatial mode and stabilizer the glasses report
 
 #### Scenario: Duplicate name
 

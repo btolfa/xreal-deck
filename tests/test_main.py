@@ -1,5 +1,4 @@
 import asyncio
-import json
 import logging
 import os
 import sys
@@ -50,6 +49,8 @@ class Base(unittest.IsolatedAsyncioTestCase):
         self.g.answers.update({x.Op.GET_VERSION: VERSION, x.Op.GET_ID: ID})
         self.g.answers[x.Op.GET_SPATIAL_MODE] = response(b"\x10\x01")  # follow
         self.g.answers[x.Op.GET_STABILIZER] = response(b"\x10\x01")
+        self.g.answers[x.Op.GET_BRIGHTNESS] = response(b"\x10\x06")
+        self.g.answers[x.Op.GET_DIMMER] = response(b"\x10\x02")  # theatre
         self.p = main.Plugin()
         self.p.host, self.p.port, self.p.timeout_s = "127.0.0.1", self.g.port, 0.2
 
@@ -72,8 +73,8 @@ class GlassesControl(Base):
                 "connected": True,
                 "version": "1.8.1",
                 "id": "abc",
-                "brightness": None,
-                "dimmer": None,
+                "brightness": 6,
+                "dimmer": "theatre",
                 "spatial_mode": "follow",
                 "stabilizer": True,
             },
@@ -103,33 +104,17 @@ class GlassesControl(Base):
         )
         self.g.answers[x.Op.SET_STABILIZER] = None
         self.assertEqual(await self.p.set_stabilizer(False), {"ok": False, "error": "no answer from the glasses"})
-        state = await self.p.get_state()
-        self.assertEqual((state["brightness"], state["dimmer"]), (6, None))
         self.assertEqual(self.sent().count(x.Op.SET_DIMMER), 1)  # no retry
-
-    async def test_known_values_cleared_on_reconnect(self) -> None:
-        await self.p.get_state()
-        await self.p.set_brightness(6)
-        self.g.drop()
-        await asyncio.sleep(0.05)
-        self.assertIsNone((await self.p.get_state())["brightness"])
 
 
 class Profiles(Base):
-    async def test_builtins_and_save_with_unknown_brightness(self) -> None:
+    async def test_builtins_and_save_current(self) -> None:
         names = [p["name"] for p in (await self.p.list_profiles())["profiles"]]
         self.assertEqual(names, ["XRGaming", "Native"])
         self.assertEqual(await self.p.save_current_profile("Movie"), {"ok": True})
         movie = (await self.p.list_profiles())["profiles"][2]
-        self.assertEqual(
-            movie, {"name": "Movie", "settings": {"stabilizer": True, "spatial_mode": "follow"}, "builtin": False}
-        )
-
-    async def test_save_includes_known_values(self) -> None:
-        await self.p.get_state()
-        await self.p.set_dimmer("theatre")
-        await self.p.save_current_profile("Dark")
-        self.assertEqual(json.loads(read(os.path.join(self.dir.name, "profiles.json")))["Dark"]["dimmer"], "theatre")
+        settings = {"dimmer": "theatre", "brightness": 6, "stabilizer": True, "spatial_mode": "follow"}
+        self.assertEqual(movie, {"name": "Movie", "settings": settings, "builtin": False})
 
     async def test_duplicate_delete_builtin(self) -> None:
         await self.p.save_current_profile("Movie")
