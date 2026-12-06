@@ -23,6 +23,13 @@ Other firmware may change the protocol; the panel shows the firmware version of 
 
 ## Install
 
+From a release: Quick Access Menu → Decky → settings → General → turn on Developer mode, then Decky settings →
+Developer → Install Plugin from URL, and paste the link to `xreal-deck.zip` from a
+[release](https://github.com/btolfa/xreal-deck/releases). The "Download ZIP" of the repository does not work: it
+has no built `dist/`.
+
+From source:
+
 1. Build the ZIP on a machine with [mise](https://mise.jdx.dev): `mise install && pnpm i && scripts/package.sh`.
    It writes `xreal-deck.zip` with one top-level `xreal-deck/` folder.
 2. Copy `xreal-deck.zip` to the Deck.
