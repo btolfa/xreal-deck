@@ -163,7 +163,7 @@ class Plugin:
             result["error"] = str(e)
         return result
 
-    async def save_current_profile(self, name: str) -> dict[str, Any]:
+    async def save_current_profile(self, name: str, overwrite: bool = False) -> dict[str, Any]:
         name = name.strip()
         if not name:
             return {"ok": False, "error": "the name is empty"}
@@ -171,8 +171,10 @@ class Plugin:
             profiles = self._load()
         except ValueError as e:
             return {"ok": False, "error": str(e)}
-        if name in BUILTIN_PROFILES or name in profiles:
+        if name in BUILTIN_PROFILES or (name in profiles and not overwrite):
             return {"ok": False, "error": f'a profile named "{name}" already exists'}
+        if overwrite and name not in profiles:
+            return {"ok": False, "error": f'no profile named "{name}"'}
         state = await self.get_state()
         if not state["connected"] or "error" in state:
             return {"ok": False, "error": state.get("error", "not connected")}

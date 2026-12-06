@@ -124,6 +124,14 @@ class Profiles(Base):
         self.assertEqual(await self.p.delete_profile("Movie"), {"ok": True})
         self.assertEqual(len((await main.Plugin().list_profiles())["profiles"]), 2)  # fresh instance reads the file
 
+    async def test_overwrite(self) -> None:
+        await self.p.save_current_profile("Movie")
+        self.g.answers[x.Op.GET_BRIGHTNESS] = response(b"\x10\x03")
+        self.assertEqual(await self.p.save_current_profile("Movie", True), {"ok": True})
+        self.assertEqual((await self.p.list_profiles())["profiles"][2]["settings"]["brightness"], 3)
+        self.assertFalse((await self.p.save_current_profile("Native", True))["ok"])
+        self.assertFalse((await self.p.save_current_profile("Gone", True))["ok"])
+
     async def test_corrupt_file_reported_not_overwritten(self) -> None:
         path = os.path.join(self.dir.name, "profiles.json")
         write_file(path, "{broken")

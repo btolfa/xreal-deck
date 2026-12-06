@@ -38,7 +38,7 @@ const setters = {
 };
 const listProfiles = callable<[], { profiles: Profile[]; error?: string }>("list_profiles");
 const applyProfile = callable<[string], ApplyResult>("apply_profile");
-const saveCurrentProfile = callable<[string], Result>("save_current_profile");
+const saveCurrentProfile = callable<[string, boolean], Result>("save_current_profile");
 const deleteProfile = callable<[string], Result>("delete_profile");
 
 const DIMMER = ["clear", "shade", "theatre"];
@@ -112,11 +112,11 @@ function Content() {
   };
 
   const save = async () => {
-    const r = await saveCurrentProfile(newName);
+    const r = await saveCurrentProfile(target, !newName.trim());
     setError(r.error);
     if (r.ok) {
       setProfiles((await listProfiles()).profiles);
-      setSelected(newName.trim());
+      setSelected(target);
       setNewName("");
     }
   };
@@ -132,6 +132,8 @@ function Content() {
 
   const off = !state.connected;
   const profile = profiles.find((p) => p.name === selected);
+  // An empty name saves over the selected user profile.
+  const target = newName.trim() || (profile && !profile.builtin ? profile.name : "");
 
   return (
     <>
@@ -236,8 +238,8 @@ function Content() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem layout="below" disabled={off || !newName.trim()} onClick={() => void save()}>
-            Save current settings
+          <ButtonItem layout="below" disabled={off || !target} onClick={() => void save()}>
+            {newName.trim() || !target ? "Save as new profile" : `Save to "${target}"`}
           </ButtonItem>
         </PanelSectionRow>
       </PanelSection>

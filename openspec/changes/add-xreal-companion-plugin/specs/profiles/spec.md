@@ -50,8 +50,9 @@ SHALL stop at the first setting the glasses reject or do not answer, reporting w
 
 ### Requirement: Save current settings as a profile
 
-The user SHALL be able to save the current settings under a new name. The profile SHALL include brightness, dimmer,
-spatial mode and stabilizer as read from the glasses.
+The user SHALL be able to save the current settings under a new name, or over the selected user profile when no name
+is entered. The profile SHALL include brightness, dimmer, spatial mode and stabilizer as read from the glasses.
+Built-in profiles SHALL NOT be overwritten.
 
 #### Scenario: Save current settings
 
@@ -62,6 +63,17 @@ spatial mode and stabilizer as read from the glasses.
 
 - **WHEN** the user saves a profile under a name that already exists
 - **THEN** the plugin refuses with an error and keeps the existing profile
+
+#### Scenario: Overwrite the selected profile
+
+- **GIVEN** the user selected "Movie" and changed brightness
+- **WHEN** the user saves with the name field empty
+- **THEN** "Movie" holds the current settings and stays selected
+
+#### Scenario: Built-in selected, no name
+
+- **WHEN** a built-in profile is selected and the name field is empty
+- **THEN** saving is disabled
 
 ### Requirement: Delete a user profile
 
