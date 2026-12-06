@@ -49,12 +49,17 @@ const SPATIAL = [
   ["ultrawide", "UltraWide"],
 ];
 
+// The QAM remounts the panel when a dropdown menu closes, so the picks live outside the component.
+const kept: { selected?: string; lastApplied?: string } = {};
+
 function Content() {
   const [state, setState] = useState<State>({ connected: false });
   const [error, setError] = useState<string>();
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [selected, setSelected] = useState<string>();
-  const [lastApplied, setLastApplied] = useState<string>();
+  const [selected, keepSelected] = useState(kept.selected);
+  const [lastApplied, keepLastApplied] = useState(kept.lastApplied);
+  const setSelected = (name?: string) => keepSelected((kept.selected = name));
+  const setLastApplied = (name: string) => keepLastApplied((kept.lastApplied = name));
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -75,6 +80,13 @@ function Content() {
     addEventListener<[boolean]>("connection", onConnection);
     return () => removeEventListener("connection", onConnection);
   }, []);
+
+  // Replugged glasses show up without a tap: retry 3 s after each failed attempt while the panel is open.
+  useEffect(() => {
+    if (state.connected || busy) return;
+    const t = setTimeout(() => void refresh(), 3000);
+    return () => clearTimeout(t);
+  }, [state.connected, busy]);
 
   // The value shows as applied only once the glasses accept it; otherwise the previous value stays.
   const set = async <K extends keyof typeof setters>(
@@ -101,9 +113,12 @@ function Content() {
 
   const save = async () => {
     const r = await saveCurrentProfile(newName);
-    if (r.ok) setNewName("");
     setError(r.error);
-    if (r.ok) setProfiles((await listProfiles()).profiles);
+    if (r.ok) {
+      setProfiles((await listProfiles()).profiles);
+      setSelected(newName.trim());
+      setNewName("");
+    }
   };
 
   const remove = async (name: string) => {

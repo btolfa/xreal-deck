@@ -27,6 +27,11 @@ whether the glasses are connected. When not connected, every control SHALL be di
 - **WHEN** the connection drops while the panel is open
 - **THEN** the panel shows "Not connected" and disables the controls
 
+#### Scenario: Glasses plugged back in
+
+- **WHEN** the panel is open and shows "Not connected" and the glasses' control channel accepts connections again
+- **THEN** the panel connects on its own within a few seconds, shows "Connected" and enables the controls
+
 ### Requirement: Device info
 
 On connect the plugin SHALL read and show the glasses' firmware version and device id.

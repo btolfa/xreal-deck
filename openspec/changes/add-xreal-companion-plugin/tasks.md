@@ -43,11 +43,12 @@
 - [x] 6.1 Build `src/index.tsx`: connection status, firmware/id, brightness slider, dimmer and spatial mode dropdowns, stabilizer toggle, all disabled when not connected, errors shown inline; verify `pnpm build` passes and type-checks
 - [x] 6.2 Add the profile section: list, apply, save current (name input), delete for user profiles; verify `pnpm build` passes
 - [x] 6.3 Write `README.md`: what it does, tested firmware, install from ZIP, coexistence with XRGaming (use the "XRGaming" profile); verify the install steps match `scripts/package.sh` output
+- [x] 6.4 While the panel shows "Not connected", retry the connection 3 s after each failed attempt; verify on the Deck that replugging the glasses with the panel open shows "Connected" without a tap
 
 ## 7. Verify on the Deck
 
 - [x] 7.1 Install `xreal-deck.zip` from `scripts/package.sh` via Decky "Install Plugin from ZIP" (user action), the path the README documents; verify the panel shows in the QAM
-- [ ] 7.2 On the Deck with glasses plugged in, walk every glasses-control scenario (connect, unplug, info, each setter, reject/timeout via log) and verify each against `specs/glasses-control/spec.md`
+- [x] 7.2 On the Deck with glasses plugged in, walk every glasses-control scenario (connect, unplug, info, each setter, reject/timeout via log) and verify each against `specs/glasses-control/spec.md`
 - [ ] 7.3 Walk every profiles scenario including reboot persistence and uninstall cleanup; verify against `specs/profiles/spec.md`
 - [ ] 7.4 With XRGaming enabled, apply "XRGaming" and start a game; verify the virtual screen works and XRGaming's IMU stream is unaffected
 
