@@ -15,7 +15,8 @@ Constraints found while planning:
   Mac arm64 likely fails on it. Unverified.
 - Python inside Decky Loader on the Deck: version unknown. The Mac spike runs Python 3.13.
 - The protocol is unofficial; msg_ids come from community sources that disagree in places (handoff "Sources").
-- Deck: no compiler, sudo only once pam_rssh is set up (project mydeck), plugin install from ZIP via the Decky UI works without sudo.
+- Deck: no compiler, sudo only once pam_rssh is set up (project mydeck), plugin install from ZIP via the Decky UI works
+  without sudo.
 
 ## Goals / Non-Goals
 
@@ -56,7 +57,8 @@ The backend holds at most one TCP connection to 169.254.2.1:52999. A reader task
 pending future whose txid matches; frames without a txid (events) are logged and dropped (spec: Unsolicited
 events). On EOF or socket error the reader fails all pending futures, clears the connection and calls
 `decky.emit("connection", false)`. Frontend calls `get_state` on panel open, which connects if needed (2 s
-connect timeout) and returns connection state, device info and readable settings. Requests time out after 2 s; no retries.
+connect timeout) and returns connection state, device info and readable settings. Requests time out after 2 s; no
+retries.
 
 - Alternative: a new connection per request plus frontend polling. Rejected: unplug detection needs polling
   anyway, and events arriving on a fresh socket still need the same dispatch code.
@@ -86,7 +88,8 @@ during development.
 ### Packaging and deploy
 
 `pnpm build` produces `dist/index.js`. `scripts/package.sh` zips `dist/`, `main.py`, `py_modules/`,
-`plugin.json`, `package.json`, `LICENSE`, `README.md` into `xreal-deck/` inside `xreal-deck.zip` for "Install Plugin from
+`plugin.json`, `package.json`, `LICENSE`, `README.md` into `xreal-deck/` inside `xreal-deck.zip` for "Install Plugin
+from
 ZIP". Once Deck sudo works, `scripts/deploy.sh` copies the same tree into `~/homebrew/plugins/xreal-deck` and
 restarts `plugin_loader`. UI is debugged via the Steam client CEF devtools (Decky "Allow Remote CEF Debugging").
 

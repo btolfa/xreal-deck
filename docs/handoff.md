@@ -29,7 +29,8 @@ TCP ports 52990-52999 are open:
 | 52996 | 120 Hz timestamp records |
 
 Control frame on 52999: `msg_id (u16 BE) | length (u32 BE, bytes after this field) | txid (u32 BE) | body`.
-Requests set the txid top bit (`id | 0x80000000`); responses echo it with the bit clear; unsolicited events have no txid.
+Requests set the txid top bit (`id | 0x80000000`); responses echo it with the bit clear; unsolicited events have no
+txid.
 Body is protobuf-like:
 
 - GET: `18 00`
@@ -58,39 +59,51 @@ Known commands (cross-check sources before use; firmware 1.8.1 and 1.9.0 seen):
 | stabilizer get/set | 0x28a6 / 0x28a7 |
 | submit key event | 0x28b7 |
 
-Colour temperature: msg_id not found yet. Andromeda's flat UltraWide is probably built from aspect ratio + distance + FOV factor; unverified.
+Colour temperature: msg_id not found yet. Andromeda's flat UltraWide is probably built from aspect ratio + distance +
+FOV factor; unverified.
 
 ## Sources (read these, do not trust this summary blindly)
 
-- GarfDev/xreal-one-control-panel: docs/REVERSE_ENGINEERING.md, docs/FIRMWARE_CAPABILITIES.md (best RPC table, firmware 1.9.0; avoid anything that flashes MCU/DSP).
+- GarfDev/xreal-one-control-panel: docs/REVERSE_ENGINEERING.md, docs/FIRMWARE_CAPABILITIES.md (best RPC table, firmware
+  1.9.0; avoid anything that flashes MCU/DSP).
 - georgehorrell/xreal-one-cli: Python CLI, wire format and command table, verified on One Pro fw 1.8.1.
-- Skarian/one-xr (MIT, Kotlin): XrControlProtocol.kt, XrControlSession.kt, XrDeviceConfigParser.kt; fullest control + IMU library with fixture tests.
-- kevindurb/xreal-linux: docs/findings.md, docs/xreal-link-messages.md (179 of 183 msg ids resolved from libnr_service.so), docs/handoff.md. SteamVR driver for XREAL 1S on a Deck + its own Decky plugin.
+- Skarian/one-xr (MIT, Kotlin): XrControlProtocol.kt, XrControlSession.kt, XrDeviceConfigParser.kt; fullest control +
+  IMU library with fixture tests.
+- kevindurb/xreal-linux: docs/findings.md, docs/xreal-link-messages.md (179 of 183 msg ids resolved from
+  libnr_service.so), docs/handoff.md. SteamVR driver for XREAL 1S on a Deck + its own Decky plugin.
 - andrewjlavoie/xreal-eye-io (Rust): control_socket.rs.
 
 ## Neighbours on the Deck
 
 - wheaney/XRLinuxDriver + wheaney/decky-XRGaming (GPL-3.0): for the One they read only the IMU (52998) via
-  rohitsangwan01/xreal_one_driver; the HID MCU path is disabled for One (`xreal_uses_hid_transport = false`), so they never
-  write to 52999 (SBS toggle does not work on One). Breezy Vulkan renders the virtual screen and needs Anchor and stabilizer
-  OFF on the glasses. Synergy: a profile "for XRGaming" (Follow + stabilizer off) vs "native" (Anchor) is the killer feature.
+  rohitsangwan01/xreal_one_driver; the HID MCU path is disabled for One (`xreal_uses_hid_transport = false`), so they
+  never
+  write to 52999 (SBS toggle does not work on One). Breezy Vulkan renders the virtual screen and needs Anchor and
+  stabilizer
+  OFF on the glasses. Synergy: a profile "for XRGaming" (Follow + stabilizer off) vs "native" (Anchor) is the killer
+  feature.
 - kevindurb/xreal-linux: writes only display input mode (SBS on/off) around SteamVR sessions.
 - Coexistence: they own 52998; this plugin owns 52999. Check that two clients on 52999 do not conflict.
 
 ## Plan (to be approved by the user)
 
 1. Install pnpm@9 via mise on the Mac.
-2. Protocol spike on the Mac with the glasses plugged into the Mac (macOS brings the USB NIC up by itself): a dependency-free
-   Python module for 52999. Read-only getters first (version, id, config, spatial mode), then reversible setters (brightness, dimmer).
+2. Protocol spike on the Mac with the glasses plugged into the Mac (macOS brings the USB NIC up by itself): a
+   dependency-free
+   Python module for 52999. Read-only getters first (version, id, config, spatial mode), then reversible setters
+   (brightness, dimmer).
 3. Deck SSH access: already exists, see below.
-4. Plugin skeleton from SteamDeckHomebrew/decky-plugin-template: main.py wraps the protocol module, src/index.tsx is the QAM panel.
+4. Plugin skeleton from SteamDeckHomebrew/decky-plugin-template: main.py wraps the protocol module, src/index.tsx is the
+   QAM panel.
    Pure Python backend, so no Docker needed.
-5. Deploy and debug on the Deck: build on the Mac, copy the plugin, restart plugin_loader (sudo); UI via the Steam client's CEF devtools.
+5. Deploy and debug on the Deck: build on the Mac, copy the plugin, restart plugin_loader (sudo); UI via the Steam
+   client's CEF devtools.
 6. Profiles: "for XRGaming" (Follow + stabilizer off) and "native" (Anchor), plus brightness and dimmer.
 
 ## Open decisions for the user
 
-- Licence: MIT (write from scratch, Decky store OK), GPL-3.0 (may copy from XRGaming), or closed/paid like Andromeda (not in the Decky store; unverified rule).
+- Licence: MIT (write from scratch, Decky store OK), GPL-3.0 (may copy from XRGaming), or closed/paid like Andromeda
+  (not in the Decky store; unverified rule).
 - Can the glasses be plugged into the Mac for the spike, or only into the Deck?
 
 ## Steam Deck access
