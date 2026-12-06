@@ -1,7 +1,6 @@
 import {
   ButtonItem,
   Dropdown,
-  DropdownItem,
   Field,
   PanelSection,
   PanelSectionRow,
@@ -142,21 +141,34 @@ function Content() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <DropdownItem
+          <SliderField
             label="Dimmer"
-            rgOptions={DIMMER.map((d) => ({ data: d, label: d }))}
-            selectedOption={state.dimmer}
+            value={Math.max(0, DIMMER.indexOf(state.dimmer ?? ""))}
+            min={0}
+            max={DIMMER.length - 1}
+            step={1}
+            notchCount={DIMMER.length}
+            notchLabels={DIMMER.map((label, notchIndex) => ({ notchIndex, label }))}
+            notchTicksVisible
             disabled={off}
-            onChange={(o) => void set("dimmer", o.data as string)}
+            onChange={(i) => void set("dimmer", DIMMER[i])}
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <DropdownItem
+          <SliderField
             label="Spatial mode"
-            rgOptions={SPATIAL.map(([data, label]) => ({ data, label }))}
-            selectedOption={state.spatial_mode}
+            value={Math.max(
+              0,
+              SPATIAL.findIndex(([d]) => d === state.spatial_mode),
+            )}
+            min={0}
+            max={SPATIAL.length - 1}
+            step={1}
+            notchCount={SPATIAL.length}
+            notchLabels={SPATIAL.map(([, label], notchIndex) => ({ notchIndex, label }))}
+            notchTicksVisible
             disabled={off}
-            onChange={(o) => void set("spatial_mode", o.data as string)}
+            onChange={(i) => void set("spatial_mode", SPATIAL[i][0])}
           />
         </PanelSectionRow>
         <PanelSectionRow>
