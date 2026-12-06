@@ -13,7 +13,7 @@ local fast = new Mapping<String, Step> {
     ["rumdl"] = Builtins.rumdl
     ["typos"] = Builtins.typos
     ["agnix"] {
-        glob = List("CLAUDE.md", "AGENTS.md", ".claude/**")
+        glob = List("AGENTS.md", ".claude/**")
         // --strict: warnings exit 0 otherwise
         check = "agnix --strict {{ files }}"
     }

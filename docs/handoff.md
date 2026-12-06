@@ -108,7 +108,7 @@ FOV factor; unverified.
 
 ## Steam Deck access
 
-SSH targets and sudo: `CLAUDE.local.md` (gitignored).
+SSH targets and sudo: `AGENTS.local.md` (gitignored).
 Decky Loader v3.3.1 in `~/homebrew`, root service `plugin_loader`. The Deck has python3 but no gcc/make.
 logind KillUserProcesses=true: long jobs via `systemd-run --user`. The user installs plugins from ZIP in the Decky UI
 themselves (Developer mode → Install Plugin from ZIP); a dev loop that copies into ~/homebrew/plugins needs sudo.
