@@ -22,8 +22,8 @@
 - [x] 3.1 Copy decky-plugin-template files (`main.py`, `src/`, `plugin.json`, `package.json`, `pnpm-lock.yaml`, `rollup.config.js`, `tsconfig.json`, `decky.pyi`, `.gitignore`), set name "XREAL Deck", author, flags `["debug"]` (no `_root`), MIT `LICENSE`; verify `plugin.json` has no `_root`
 - [x] 3.2 Make `pnpm i && pnpm build` work on the Mac (remove `@rollup/rollup-linux-x64-musl` if it blocks install); verify `dist/index.js` is produced
 - [x] 3.3 Write `scripts/package.sh` that builds `xreal-deck.zip` with a top-level `xreal-deck/` folder; verify the zip lists `dist/index.js`, `main.py`, `py_modules/xreal_one.py`, `plugin.json`, `LICENSE`
-- [ ] 3.4 Write `scripts/deploy.sh` (sudo on the Deck via the pam_rssh forward, `AGENTS.local.md`) that copies the tree to `~/homebrew/plugins/xreal-deck` and restarts `plugin_loader`
-- [ ] 3.5 Deploy the skeleton with `scripts/deploy.sh` and verify the empty panel shows in the QAM and the backend log in `~/homebrew/logs/xreal-deck/` shows `_main` started; change the panel title, deploy again and verify the change shows up after one run
+- [x] 3.4 Write `scripts/deploy.sh` (sudo on the Deck via the pam_rssh forward, `AGENTS.local.md`) that copies the tree to `~/homebrew/plugins/xreal-deck` and restarts `plugin_loader`
+- [x] 3.5 Deploy the skeleton with `scripts/deploy.sh` and verify the empty panel shows in the QAM and the backend log in `~/homebrew/logs/xreal-deck/` shows `_main` started; change the panel title, deploy again and verify the change shows up after one run
 - [x] 3.6 Add TS gates to `mise.toml`/`hk.pkl` (Dev Quality Gates phase B): Oxlint + oxfmt (pre-commit), `tsc --noEmit` with `strict` and Knip (pre-push), OSV-Scanner on `pnpm-lock.yaml` (`check`), latest versions checked at adoption; baseline the template code with safe autofix or narrow exceptions and verify each step fails on a planted violation
 - [x] 3.7 Add ShellCheck to `hk.pkl` pre-commit for `scripts/package.sh` and `scripts/deploy.sh`; verify it fails on a planted unquoted variable
 
