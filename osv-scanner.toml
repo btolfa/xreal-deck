@@ -1,21 +1,21 @@
-# Re-check when @decky/rollup releases an update; ignoreUntil forces that review.
+# Re-check when @decky/rollup releases an update; effectiveUntil forces that review.
 
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4" # glob 10.5.0
-ignoreUntil = 2027-03-06
+effectiveUntil = 2027-03-06
 reason = "Build-time only: transitive dep of @decky/rollup 1.0.2 (latest); fixed only in a new major. Not shipped to the Deck."
 
 [[IgnoredVulns]]
 id = "GHSA-c6wh-w8c3-cv3g" # glob 10.5.0, 7.2.3
-ignoreUntil = 2027-03-06
+effectiveUntil = 2027-03-06
 reason = "Build-time only: transitive dep of @decky/rollup 1.0.2 (latest); fixed only in a new major. Not shipped to the Deck."
 
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4" # minimatch 9.0.9
-ignoreUntil = 2027-03-06
+effectiveUntil = 2027-03-06
 reason = "Build-time only: transitive dep of @decky/rollup 1.0.2 (latest); fixed only in a new major. Not shipped to the Deck."
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249" # minimatch 9.0.9
-ignoreUntil = 2027-03-06
+effectiveUntil = 2027-03-06
 reason = "Build-time only: transitive dep of @decky/rollup 1.0.2 (latest); fixed only in a new major. Not shipped to the Deck."

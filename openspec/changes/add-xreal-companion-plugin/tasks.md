@@ -40,8 +40,8 @@
 
 ## 6. QAM panel
 
-- [ ] 6.1 Build `src/index.tsx`: connection status, firmware/id, brightness slider, dimmer and spatial mode dropdowns, stabilizer toggle, all disabled when not connected, errors shown inline; verify `pnpm build` passes and type-checks
-- [ ] 6.2 Add the profile section: list, apply, save current (name input), delete for user profiles; verify `pnpm build` passes
+- [x] 6.1 Build `src/index.tsx`: connection status, firmware/id, brightness slider, dimmer and spatial mode dropdowns, stabilizer toggle, all disabled when not connected, errors shown inline; verify `pnpm build` passes and type-checks
+- [x] 6.2 Add the profile section: list, apply, save current (name input), delete for user profiles; verify `pnpm build` passes
 - [ ] 6.3 Write `README.md`: what it does, tested firmware, install from ZIP, coexistence with XRGaming (use the "XRGaming" profile); verify the install steps match `scripts/package.sh` output
 
 ## 7. Verify on the Deck
