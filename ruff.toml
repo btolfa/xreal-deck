@@ -1,0 +1,6 @@
+# Decky's embedded Python version is unknown yet; 3.11 until checked on the Deck (openspec task 1.2).
+target-version = "py311"
+line-length = 120
+
+[lint]
+extend-select = ["I", "UP", "B", "S", "ASYNC", "RUF"]
