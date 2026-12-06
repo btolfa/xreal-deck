@@ -25,6 +25,7 @@ screen distance / FOV / aspect controls, the IMU (port 52998, owned by XRGaming)
 ## Capabilities
 
 ### New Capabilities
+
 - `glasses-control`: connecting to the glasses over the USB network link, reading device info and current
   settings, and changing brightness, dimmer, spatial mode and stabilizer.
 - `profiles`: saved named sets of glasses settings, the built-in profiles, and applying a profile.

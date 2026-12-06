@@ -1,0 +1,7 @@
+# Project docs wrap at 120 columns.
+[MD013]
+line-length = 120
+
+# OpenSpec parses each task as one checkbox line; wrapping would split tasks.
+[per-file-ignores]
+"openspec/changes/*/tasks.md" = ["MD013"]
