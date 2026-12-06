@@ -8,7 +8,7 @@ Start with [docs/handoff.md](docs/handoff.md): protocol, sources, Deck access, p
 
 - The protocol is unofficial. Send only commands from the handoff's sources; read-only getters before setters; never
   anything that flashes firmware.
-- Steam Deck facts live in project mydeck on the Mac mini; check the live Deck over SSH before acting on a doc.
+- Steam Deck access (SSH targets, sudo, where Deck facts live) is in `CLAUDE.local.md`, kept out of git.
 
 ## Checks
 
