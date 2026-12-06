@@ -8,7 +8,7 @@ stage=$(mktemp -d)
 trap 'rm -r "$stage"' EXIT
 out="$stage/xreal-deck"
 mkdir -p "$out/py_modules"
-cp -R dist main.py plugin.json package.json LICENSE "$out/"
+cp -R dist main.py plugin.json package.json LICENSE README.md "$out/"
 cp py_modules/*.py "$out/py_modules/"
 rm -f xreal-deck.zip
 (cd "$stage" && zip -qr - xreal-deck) >xreal-deck.zip
