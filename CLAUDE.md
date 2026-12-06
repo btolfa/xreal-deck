@@ -9,3 +9,11 @@ Start with [docs/handoff.md](docs/handoff.md): protocol, sources, Deck access, p
 - The protocol is unofficial. Send only commands from the handoff's sources; read-only getters before setters; never
   anything that flashes firmware.
 - Steam Deck facts live in project mydeck on the Mac mini; check the live Deck over SSH before acting on a doc.
+
+## Checks
+
+- Setup: `mise install && mise run setup` (installs the pinned tools and the git hooks).
+- `mise run check` runs every check; a change is not done until it passes. There is no CI yet, so the hooks and this
+  command are the only gate: never commit or push with `--no-verify`.
+- Never disable a lint rule to get a change through. An exception is narrow (one path, one rule), carries a reason in a
+  comment, and needs the user's decision.
