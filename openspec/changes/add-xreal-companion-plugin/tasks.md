@@ -2,7 +2,7 @@
 
 ## 1. Access and tooling
 
-- [ ] 1.1 Get this MacBook's SSH key authorized on the Deck (user action: append the gpg-agent ED25519 key to `~deck/.ssh/authorized_keys`) and verify `ssh <target> true` succeeds for both the LAN and the Tailscale target in `AGENTS.local.md`
+- [x] 1.1 Get this MacBook's SSH key authorized on the Deck (user action: append the gpg-agent ED25519 key to `~deck/.ssh/authorized_keys`) and verify `ssh <target> true` succeeds for both the LAN and the Tailscale target in `AGENTS.local.md`
 - [ ] 1.2 Find the Python version used by Decky Loader's plugin backend on the Deck (inspect the `plugin_loader` binary/service) and record it in `docs/handoff.md` "Unchecked"; verify the recorded version comes from the live Deck
 - [x] 1.3 Install pnpm@9 via mise for this repo (`mise.toml`) and verify `pnpm --version` prints 9.x inside the repo
 
@@ -22,9 +22,10 @@
 - [ ] 3.1 Copy decky-plugin-template files (`main.py`, `src/`, `plugin.json`, `package.json`, `pnpm-lock.yaml`, `rollup.config.js`, `tsconfig.json`, `decky.pyi`, `.gitignore`), set name "XREAL Deck", author, flags `["debug"]` (no `_root`), MIT `LICENSE`; verify `plugin.json` has no `_root`
 - [ ] 3.2 Make `pnpm i && pnpm build` work on the Mac (remove `@rollup/rollup-linux-x64-musl` if it blocks install); verify `dist/index.js` is produced
 - [ ] 3.3 Write `scripts/package.sh` that builds `xreal-deck.zip` with a top-level `xreal-deck/` folder; verify the zip lists `dist/index.js`, `main.py`, `py_modules/xreal_one.py`, `plugin.json`, `LICENSE`
-- [ ] 3.4 Install the skeleton zip on the Deck via Decky "Install Plugin from ZIP" (user action) and verify the empty panel shows in the QAM and the backend log in `~/homebrew/logs/xreal-deck/` shows `_main` started
-- [ ] 3.5 Add TS gates to `mise.toml`/`hk.pkl` (Dev Quality Gates phase B): Oxlint + oxfmt (pre-commit), `tsc --noEmit` with `strict` and Knip (pre-push), OSV-Scanner on `pnpm-lock.yaml` (`check`), latest versions checked at adoption; baseline the template code with safe autofix or narrow exceptions and verify each step fails on a planted violation
-- [ ] 3.6 Add ShellCheck to `hk.pkl` pre-commit alongside `scripts/package.sh`; verify it fails on a planted unquoted variable
+- [ ] 3.4 Write `scripts/deploy.sh` (sudo on the Deck via the pam_rssh forward, `AGENTS.local.md`) that copies the tree to `~/homebrew/plugins/xreal-deck` and restarts `plugin_loader`
+- [ ] 3.5 Deploy the skeleton with `scripts/deploy.sh` and verify the empty panel shows in the QAM and the backend log in `~/homebrew/logs/xreal-deck/` shows `_main` started; change the panel title, deploy again and verify the change shows up after one run
+- [ ] 3.6 Add TS gates to `mise.toml`/`hk.pkl` (Dev Quality Gates phase B): Oxlint + oxfmt (pre-commit), `tsc --noEmit` with `strict` and Knip (pre-push), OSV-Scanner on `pnpm-lock.yaml` (`check`), latest versions checked at adoption; baseline the template code with safe autofix or narrow exceptions and verify each step fails on a planted violation
+- [ ] 3.7 Add ShellCheck to `hk.pkl` pre-commit for `scripts/package.sh` and `scripts/deploy.sh`; verify it fails on a planted unquoted variable
 
 ## 4. Backend: glasses control
 
@@ -43,9 +44,9 @@
 - [ ] 6.2 Add the profile section: list, apply, save current (name input), delete for user profiles; verify `pnpm build` passes
 - [ ] 6.3 Write `README.md`: what it does, tested firmware, install from ZIP, coexistence with XRGaming (use the "XRGaming" profile); verify the install steps match `scripts/package.sh` output
 
-## 7. Deploy and verify on the Deck
+## 7. Verify on the Deck
 
-- [ ] 7.1 Once Deck sudo via pam_rssh works (project mydeck), write `scripts/deploy.sh` that copies the tree to `~/homebrew/plugins/xreal-deck` and restarts `plugin_loader`; verify a code change shows up on the Deck after one run
+- [ ] 7.1 Install `xreal-deck.zip` from `scripts/package.sh` via Decky "Install Plugin from ZIP" (user action), the path the README documents; verify the panel shows in the QAM
 - [ ] 7.2 On the Deck with glasses plugged in, walk every glasses-control scenario (connect, unplug, info, each setter, reject/timeout via log) and verify each against `specs/glasses-control/spec.md`
 - [ ] 7.3 Walk every profiles scenario including reboot persistence and uninstall cleanup; verify against `specs/profiles/spec.md`
 - [ ] 7.4 With XRGaming enabled, apply "XRGaming" and start a game; verify the virtual screen works and XRGaming's IMU stream is unaffected

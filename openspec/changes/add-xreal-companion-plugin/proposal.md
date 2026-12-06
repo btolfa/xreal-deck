@@ -39,7 +39,7 @@ screen distance / FOV / aspect controls, the IMU (port 52998, owned by XRGaming)
   `package.json`, `scripts/`, `tests/`, `LICENSE` (MIT).
 - Tooling: pnpm@9 via mise on the Mac, Node 24 (already installed); no Docker (no custom binary backend).
 - Deck: plugin installed under `~/homebrew/plugins`, runs as user `deck` (no `_root` flag). Fast deploy loop
-  needs sudo on the Deck, which depends on pam_rssh setup in project mydeck; until then install from ZIP in the
-  Decky UI.
+  needs sudo on the Deck, which works via pam_rssh + Touch ID on the Mac; install from ZIP in the Decky UI needs no
+  sudo.
 - Coexistence: XRGaming/XRLinuxDriver use only port 52998, so no conflict on 52999 is expected; the spike checks
   whether the glasses accept a second simultaneous client on 52999.

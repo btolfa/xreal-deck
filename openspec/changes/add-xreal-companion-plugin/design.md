@@ -15,8 +15,8 @@ Constraints found while planning:
   Mac arm64 likely fails on it. Unverified.
 - Python inside Decky Loader on the Deck: version unknown. The Mac spike runs Python 3.13.
 - The protocol is unofficial; msg_ids come from community sources that disagree in places (handoff "Sources").
-- Deck: no compiler, sudo only once pam_rssh is set up (project mydeck), plugin install from ZIP via the Decky UI works
-  without sudo.
+- Deck: no compiler; sudo works via pam_rssh + Touch ID on the Mac (forward in `AGENTS.local.md`); plugin install
+  from ZIP via the Decky UI works without sudo.
 
 ## Goals / Non-Goals
 
@@ -89,8 +89,7 @@ during development.
 
 `pnpm build` produces `dist/index.js`. `scripts/package.sh` zips `dist/`, `main.py`, `py_modules/`,
 `plugin.json`, `package.json`, `LICENSE`, `README.md` into `xreal-deck/` inside `xreal-deck.zip` for "Install Plugin
-from
-ZIP". Once Deck sudo works, `scripts/deploy.sh` copies the same tree into `~/homebrew/plugins/xreal-deck` and
+from ZIP". `scripts/deploy.sh` copies the same tree into `~/homebrew/plugins/xreal-deck` and
 restarts `plugin_loader`. UI is debugged via the Steam client CEF devtools (Decky "Allow Remote CEF Debugging").
 
 ### Tests

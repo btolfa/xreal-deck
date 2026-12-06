@@ -8,7 +8,8 @@ Start with [docs/handoff.md](docs/handoff.md): protocol, sources, Deck access, p
 
 - The protocol is unofficial. Send only commands from the handoff's sources; read-only getters before setters; never
   anything that flashes firmware.
-- Steam Deck access (SSH targets, sudo, where Deck facts live) is in `AGENTS.local.md`, kept out of git.
+- `AGENTS.local.md`, kept out of git, holds Steam Deck access (SSH targets, sudo, where Deck facts live) and where
+  private findings go. Read it before touching the Deck or writing down a finding.
 
 @AGENTS.local.md
 
