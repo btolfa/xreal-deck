@@ -55,6 +55,8 @@ Raw frames: [tests/fixtures/one_pro_fw_1.9.1.json](../tests/fixtures/one_pro_fw_
 - All getters answer status 0 with the value in field 2; a value of 0 comes back as `22 00`.
 - **A GET body sent to a setter id is a SET.** `18 00` to `0x28A7` answered `22 00` and turned the stabilizer off:
   the glasses read the missing value as 0. Never probe a setter id with GET to learn its direction.
+- Setting the stabilizer switches spatial mode to Follow (seen on the Deck). The panel re-reads state after it, and
+  profiles set spatial mode after the stabilizer.
 - Brightness and dimmer have working getters (`0x271B`, `0x2726`): after each set, the getter returns the value just
   set. The plugin reads them instead of remembering the last value set.
 - Two clients: two connections to 52999 at once both get answers, and closing one leaves the other working. The

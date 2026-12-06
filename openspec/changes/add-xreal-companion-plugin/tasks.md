@@ -46,7 +46,7 @@
 
 ## 7. Verify on the Deck
 
-- [ ] 7.1 Install `xreal-deck.zip` from `scripts/package.sh` via Decky "Install Plugin from ZIP" (user action), the path the README documents; verify the panel shows in the QAM
+- [x] 7.1 Install `xreal-deck.zip` from `scripts/package.sh` via Decky "Install Plugin from ZIP" (user action), the path the README documents; verify the panel shows in the QAM
 - [ ] 7.2 On the Deck with glasses plugged in, walk every glasses-control scenario (connect, unplug, info, each setter, reject/timeout via log) and verify each against `specs/glasses-control/spec.md`
 - [ ] 7.3 Walk every profiles scenario including reboot persistence and uninstall cleanup; verify against `specs/profiles/spec.md`
 - [ ] 7.4 With XRGaming enabled, apply "XRGaming" and start a game; verify the virtual screen works and XRGaming's IMU stream is unaffected

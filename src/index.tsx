@@ -83,6 +83,8 @@ function Content() {
   ) => {
     const r = await (setters[key] as (v: typeof value) => Promise<Result>)(value);
     if (r.ok) setState((s) => ({ ...s, [key]: value }));
+    // The glasses switch spatial mode to Follow when the stabilizer changes: show what they report.
+    if (r.ok && key === "stabilizer") setState(await getState());
     setError(r.ok ? undefined : `${key.replace("_", " ")}: ${r.error}`);
   };
 

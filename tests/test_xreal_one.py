@@ -88,6 +88,15 @@ class Client(unittest.IsolatedAsyncioTestCase):
                 await c.set_dimmer(x.Dimmer.THEATRE)
             await c.close()
 
+    async def test_keepalive(self) -> None:
+        async with FakeGlasses() as g:
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            await c.get_version()
+            sock = c._writer.get_extra_info("socket")
+            self.assertTrue(sock.getsockopt(x.socket.SOL_SOCKET, x.socket.SO_KEEPALIVE))
+            self.assertEqual(sock.getsockopt(x.socket.IPPROTO_TCP, x.socket.TCP_KEEPCNT), 2)
+            await c.close()
+
     async def test_connect_refused(self) -> None:
         async with FakeGlasses() as g:
             port = g.port

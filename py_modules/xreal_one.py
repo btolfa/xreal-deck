@@ -7,7 +7,9 @@ operations below reach the wire: there is deliberately no public way to send an 
 import asyncio
 import contextlib
 import logging
+import socket
 import struct
+import sys
 from collections.abc import Callable
 from enum import IntEnum
 
@@ -187,6 +189,13 @@ class XrealOne:
             raise Timeout(f"no connection to {host}:{port} within {timeout_s} s") from e
         except OSError as e:
             raise ConnectionClosed(f"cannot connect to {host}:{port}: {e}") from e
+        # Unplugging the glasses removes the link without a FIN, so only keepalive notices the drop (~3 s).
+        sock = writer.get_extra_info("socket")
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        idle = socket.TCP_KEEPIDLE if sys.platform == "linux" else socket.TCP_KEEPALIVE
+        for opt in (idle, socket.TCP_KEEPINTVL):
+            sock.setsockopt(socket.IPPROTO_TCP, opt, 1)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 2)
         return cls(reader, writer, timeout_s=timeout_s, on_close=on_close, on_frame=on_frame)
 
     @property
