@@ -1,0 +1,51 @@
+amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Builtins.pkl"
+
+// Fast, file-local checks: run on staged files in pre-commit.
+local fast = new Mapping<String, Step> {
+    ["trailing-whitespace"] = Builtins.trailing_whitespace
+    ["newlines"] = Builtins.newlines
+    ["merge-conflict"] = Builtins.check_merge_conflict
+    // With stash = "git" the worktree holds only staged content, so a file scan covers what gets committed.
+    ["betterleaks"] = Builtins.betterleaks
+    ["ruff"] = Builtins.ruff
+    ["ruff-format"] = Builtins.ruff_format
+    ["rumdl"] = Builtins.rumdl
+    ["typos"] = Builtins.typos
+    ["agnix"] {
+        glob = List("CLAUDE.md", "AGENTS.md", ".claude/**")
+        // --strict: warnings exit 0 otherwise
+        check = "agnix --strict {{ files }}"
+    }
+}
+
+// Whole-project and network checks: pre-push and `mise run check`.
+local all = (fast) {
+    ["ty"] = Builtins.ty
+    ["unittest"] {
+        glob = List("**/*.py")
+        check = "PYTHONPATH=py_modules uv run --no-project --python 3.13 python -m unittest discover -s tests -t ."
+    }
+    ["lychee"] {
+        glob = List("**/*.md")
+        check = "lychee --no-progress {{ files }}"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = fast
+    }
+    ["pre-push"] {
+        steps = all
+    }
+    ["check"] {
+        steps = all
+    }
+    ["fix"] {
+        fix = true
+        steps = all
+    }
+}
