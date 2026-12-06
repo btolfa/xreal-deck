@@ -1,6 +1,7 @@
 import {
   ButtonItem,
   Dropdown,
+  DropdownItem,
   Field,
   PanelSection,
   PanelSectionRow,
@@ -155,20 +156,12 @@ function Content() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <SliderField
+          <DropdownItem
             label="Spatial mode"
-            value={Math.max(
-              0,
-              SPATIAL.findIndex(([d]) => d === state.spatial_mode),
-            )}
-            min={0}
-            max={SPATIAL.length - 1}
-            step={1}
-            notchCount={SPATIAL.length}
-            notchLabels={SPATIAL.map(([, label], notchIndex) => ({ notchIndex, label }))}
-            notchTicksVisible
+            rgOptions={SPATIAL.map(([data, label]) => ({ data, label }))}
+            selectedOption={state.spatial_mode}
             disabled={off}
-            onChange={(i) => void set("spatial_mode", SPATIAL[i][0])}
+            onChange={(o) => void set("spatial_mode", o.data as string)}
           />
         </PanelSectionRow>
         <PanelSectionRow>
