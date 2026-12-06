@@ -51,6 +51,23 @@ can be connected to the glasses at the same time.
 `mise install && mise run setup` installs the tools and git hooks; `mise run check` runs every check.
 `scripts/deploy.sh` installs the current tree on a Deck over SSH (needs sudo on the Deck, see the script header).
 
+## Acknowledgements
+
+The protocol comes from the reverse-engineering work of others; [docs/protocol.md](docs/protocol.md) cross-checks every
+command against them before it was verified on the glasses.
+
+- [GarfDev/xreal-one-control-panel](https://github.com/GarfDev/xreal-one-control-panel): RPC ids recovered from the One
+  firmware and the list of what is safe to touch.
+- [georgehorrell/xreal-one-cli](https://github.com/georgehorrell/xreal-one-cli): wire format and command table,
+  verified on a One Pro.
+- [Skarian/one-xr](https://github.com/Skarian/one-xr): control protocol and session in Kotlin, with fixture tests.
+- [kevindurb/xreal-linux](https://github.com/kevindurb/xreal-linux): message ids recovered from the XREAL host SDK.
+- [andrewjlavoie/xreal-eye-io](https://github.com/andrewjlavoie/xreal-eye-io): control socket in Rust.
+
+Thanks also to [Andromeda](https://afive.dk/andromeda), whose profiles and settings on macOS inspired this plugin,
+[wheaney/decky-XRGaming](https://github.com/wheaney/decky-XRGaming), which this plugin is built to work alongside, and
+[decky-plugin-template](https://github.com/SteamDeckHomebrew/decky-plugin-template), which it started from.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
