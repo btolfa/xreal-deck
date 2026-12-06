@@ -1,0 +1,53 @@
+# Tasks
+
+## 1. Access and tooling
+
+- [ ] 1.1 Get this MacBook's SSH key authorized on the Deck (user action: append the gpg-agent ED25519 key to `~deck/.ssh/authorized_keys`) and verify `ssh <target> true` succeeds for both the LAN and the Tailscale target in `CLAUDE.local.md`
+- [ ] 1.2 Find the Python version used by Decky Loader's plugin backend on the Deck (inspect the `plugin_loader` binary/service) and record it in `docs/handoff.md` "Unchecked"; verify the recorded version comes from the live Deck
+- [ ] 1.3 Install pnpm@9 via mise for this repo (`mise.toml`) and verify `pnpm --version` prints 9.x inside the repo
+
+## 2. Protocol module and Mac spike
+
+- [ ] 2.1 Cross-check the allow-listed msg_ids (version, id, brightness set, dimmer set, spatial mode get/set, stabilizer get/set) against one-xr, xreal-one-cli and GarfDev; write the table with sources into `docs/protocol.md` and verify each id is confirmed by at least two sources or marked unconfirmed
+- [ ] 2.2 Write `py_modules/xreal_one.py`: frame codec, body codec (varint, f32, nested response), allow-list table, async client with reader task, txid dispatch, 2 s timeouts; verify `uv run python -m unittest tests/test_xreal_one.py` passes for encode/decode and an interleaved-event dispatch test using byte examples from the sources
+- [ ] 2.3 Add a `python -m xreal_one` CLI over the allow-listed operations only; verify `--help` lists no raw-send command
+- [ ] 2.4 Spike, glasses on the Mac, read-only: run version, id, spatial mode get and both stabilizer ids with GET; verify answers are sane, record the raw frames as fixtures in `tests/fixtures/`, and note the One Pro firmware version in `docs/protocol.md`
+- [ ] 2.5 Spike, reversible setters: set brightness, dimmer, spatial mode, stabilizer and set each back; verify the visible effect on the glasses and the status 0 answers, add the frames to fixtures, and drop any command that misbehaves from the allow-list
+- [ ] 2.6 Spike, two clients: open two connections to 52999 at once and send a getter on each; verify and record in `docs/protocol.md` whether both work (decides whether the panel keeps the connection open, per design risks)
+- [ ] 2.7 Check for a brightness or dimmer getter in the sources; if one is verified on the glasses, update the "Write-only settings" requirement in `specs/glasses-control/spec.md` before group 4; verify the decision is recorded in `docs/protocol.md`
+- [ ] 2.8 Extend the unit tests with the recorded fixtures; verify `uv run python -m unittest` passes
+
+## 3. Plugin skeleton
+
+- [ ] 3.1 Copy decky-plugin-template files (`main.py`, `src/`, `plugin.json`, `package.json`, `pnpm-lock.yaml`, `rollup.config.js`, `tsconfig.json`, `decky.pyi`, `.gitignore`), set name "XREAL Deck", author, flags `["debug"]` (no `_root`), MIT `LICENSE`; verify `plugin.json` has no `_root`
+- [ ] 3.2 Make `pnpm i && pnpm build` work on the Mac (remove `@rollup/rollup-linux-x64-musl` if it blocks install); verify `dist/index.js` is produced
+- [ ] 3.3 Write `scripts/package.sh` that builds `xreal-deck.zip` with a top-level `xreal-deck/` folder; verify the zip lists `dist/index.js`, `main.py`, `py_modules/xreal_one.py`, `plugin.json`, `LICENSE`
+- [ ] 3.4 Install the skeleton zip on the Deck via Decky "Install Plugin from ZIP" (user action) and verify the empty panel shows in the QAM and the backend log in `~/homebrew/logs/xreal-deck/` shows `_main` started
+
+## 4. Backend: glasses control
+
+- [ ] 4.1 In `main.py`, hold one client; implement `get_state` (connect with 2 s timeout, device info, spatial mode, stabilizer, last-set brightness/dimmer) and emit `connection` false on disconnect; verify with a unit test using a fake TCP server on localhost: connect, read state, server close → event emitted
+- [ ] 4.2 Implement `set_brightness`, `set_dimmer`, `set_spatial_mode`, `set_stabilizer` returning ok or the error (status or timeout), no retries, last-set values cleared on disconnect; verify unit tests for accept, reject (status 10001) and timeout against the fake server
+
+## 5. Profiles
+
+- [ ] 5.1 Add built-in profiles and `profiles.json` storage in `DECKY_PLUGIN_SETTINGS_DIR` (atomic write, parse error surfaced, file deleted in `_uninstall`); verify unit tests for save, duplicate name refused, delete, built-ins not deletable, corrupt file reported
+- [ ] 5.2 Implement `apply_profile` in order dimmer, brightness, stabilizer, spatial mode, stopping at the first failure and returning applied/failed; verify unit tests for full success, a rejection midway (later settings not sent) and partial profiles leaving other settings untouched
+- [ ] 5.3 Implement `save_current_profile` including brightness/dimmer only when known; verify a unit test where brightness is unknown
+
+## 6. QAM panel
+
+- [ ] 6.1 Build `src/index.tsx`: connection status, firmware/id, brightness slider, dimmer and spatial mode dropdowns, stabilizer toggle, all disabled when not connected, errors shown inline; verify `pnpm build` passes and type-checks
+- [ ] 6.2 Add the profile section: list, apply, save current (name input), delete for user profiles; verify `pnpm build` passes
+- [ ] 6.3 Write `README.md`: what it does, tested firmware, install from ZIP, coexistence with XRGaming (use the "XRGaming" profile); verify the install steps match `scripts/package.sh` output
+
+## 7. Deploy and verify on the Deck
+
+- [ ] 7.1 Once Deck sudo via pam_rssh works (project mydeck), write `scripts/deploy.sh` that copies the tree to `~/homebrew/plugins/xreal-deck` and restarts `plugin_loader`; verify a code change shows up on the Deck after one run
+- [ ] 7.2 On the Deck with glasses plugged in, walk every glasses-control scenario (connect, unplug, info, each setter, reject/timeout via log) and verify each against `specs/glasses-control/spec.md`
+- [ ] 7.3 Walk every profiles scenario including reboot persistence and uninstall cleanup; verify against `specs/profiles/spec.md`
+- [ ] 7.4 With XRGaming enabled, apply "XRGaming" and start a game; verify the virtual screen works and XRGaming's IMU stream is unaffected
+
+## Workflow follow-up
+
+- Archive the change after the Deck walkthrough passes.
