@@ -1,6 +1,7 @@
 import {
   ButtonItem,
   Dropdown,
+  DropdownItem,
   Field,
   PanelSection,
   PanelSectionRow,
@@ -55,12 +56,15 @@ function Content() {
   const [selected, setSelected] = useState<string>();
   const [lastApplied, setLastApplied] = useState<string>();
   const [newName, setNewName] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const refresh = async () => {
+    setBusy(true);
     const [s, p] = await Promise.all([getState(), listProfiles()]);
     setState(s);
     setError(s.error ?? p.error);
     setProfiles(p.profiles);
+    setBusy(false);
   };
 
   useEffect(() => {
@@ -138,24 +142,22 @@ function Content() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <Field label="Dimmer" childrenContainerWidth="fixed">
-            <Dropdown
-              rgOptions={DIMMER.map((d) => ({ data: d, label: d }))}
-              selectedOption={state.dimmer}
-              disabled={off}
-              onChange={(o) => void set("dimmer", o.data as string)}
-            />
-          </Field>
+          <DropdownItem
+            label="Dimmer"
+            rgOptions={DIMMER.map((d) => ({ data: d, label: d }))}
+            selectedOption={state.dimmer}
+            disabled={off}
+            onChange={(o) => void set("dimmer", o.data as string)}
+          />
         </PanelSectionRow>
         <PanelSectionRow>
-          <Field label="Spatial mode" childrenContainerWidth="fixed">
-            <Dropdown
-              rgOptions={SPATIAL.map(([data, label]) => ({ data, label }))}
-              selectedOption={state.spatial_mode}
-              disabled={off}
-              onChange={(o) => void set("spatial_mode", o.data as string)}
-            />
-          </Field>
+          <DropdownItem
+            label="Spatial mode"
+            rgOptions={SPATIAL.map(([data, label]) => ({ data, label }))}
+            selectedOption={state.spatial_mode}
+            disabled={off}
+            onChange={(o) => void set("spatial_mode", o.data as string)}
+          />
         </PanelSectionRow>
         <PanelSectionRow>
           <ToggleField
@@ -166,8 +168,8 @@ function Content() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={() => void refresh()}>
-            Reconnect / refresh
+          <ButtonItem layout="below" disabled={busy} onClick={() => void refresh()}>
+            {busy ? "Connecting…" : "Reconnect / refresh"}
           </ButtonItem>
         </PanelSectionRow>
       </PanelSection>
