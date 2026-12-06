@@ -15,6 +15,11 @@ rumdl = "0.3.11"
 typos = "1.53.0"
 lychee = "0.24.2"
 "github:agent-sh/agnix" = "0.64.1"
+oxlint = "1.96.0"
+oxfmt = "0.81.0"
+"npm:knip" = "6.52.0"
+osv-scanner = "2.7.1"
+shellcheck = "0.12.0"
 
 [tasks.setup]
 description = "Install the git hooks"

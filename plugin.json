@@ -1,0 +1,16 @@
+{
+  "name": "XREAL Deck",
+  "author": "btolfa",
+  "flags": [
+    "debug"
+  ],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "xreal",
+      "glasses"
+    ],
+    "description": "Brightness, dimmer, spatial mode and profiles for XREAL One Pro glasses.",
+    "image": "https://opengraph.githubassets.com/1/SteamDeckHomebrew/PluginLoader"
+  }
+}

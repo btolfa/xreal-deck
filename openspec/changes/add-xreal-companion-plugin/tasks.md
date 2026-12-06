@@ -3,14 +3,14 @@
 ## 1. Access and tooling
 
 - [x] 1.1 Get this MacBook's SSH key authorized on the Deck (user action: append the gpg-agent ED25519 key to `~deck/.ssh/authorized_keys`) and verify `ssh <target> true` succeeds for both the LAN and the Tailscale target in `AGENTS.local.md`
-- [ ] 1.2 Find the Python version used by Decky Loader's plugin backend on the Deck (inspect the `plugin_loader` binary/service) and record it in `docs/handoff.md` "Unchecked"; verify the recorded version comes from the live Deck
+- [x] 1.2 Find the Python version used by Decky Loader's plugin backend on the Deck (inspect the `plugin_loader` binary/service) and record it in `docs/handoff.md` "Unchecked"; verify the recorded version comes from the live Deck
 - [x] 1.3 Install pnpm@9 via mise for this repo (`mise.toml`) and verify `pnpm --version` prints 9.x inside the repo
 
 ## 2. Protocol module and Mac spike
 
-- [ ] 2.1 Cross-check the allow-listed msg_ids (version, id, brightness set, dimmer set, spatial mode get/set, stabilizer get/set) against one-xr, xreal-one-cli and GarfDev; write the table with sources into `docs/protocol.md` and verify each id is confirmed by at least two sources or marked unconfirmed
-- [ ] 2.2 Write `py_modules/xreal_one.py`: frame codec, body codec (varint, f32, nested response), allow-list table, async client with reader task, txid dispatch, 2 s timeouts; verify `uv run python -m unittest tests/test_xreal_one.py` passes for encode/decode and an interleaved-event dispatch test using byte examples from the sources, and add `extra-paths = ["py_modules"]` to `ty.toml` so `mise run check` type-checks it
-- [ ] 2.3 Add a `python -m xreal_one` CLI over the allow-listed operations only; verify `--help` lists no raw-send command
+- [x] 2.1 Cross-check the allow-listed msg_ids (version, id, brightness set, dimmer set, spatial mode get/set, stabilizer get/set) against one-xr, xreal-one-cli and GarfDev; write the table with sources into `docs/protocol.md` and verify each id is confirmed by at least two sources or marked unconfirmed
+- [x] 2.2 Write `py_modules/xreal_one.py`: frame codec, body codec (varint, f32, nested response), allow-list table, async client with reader task, txid dispatch, 2 s timeouts; verify `uv run python -m unittest tests/test_xreal_one.py` passes for encode/decode and an interleaved-event dispatch test using byte examples from the sources, and add `extra-paths = ["py_modules"]` to `ty.toml` so `mise run check` type-checks it
+- [x] 2.3 Add a `python -m xreal_one` CLI over the allow-listed operations only; verify `--help` lists no raw-send command
 - [ ] 2.4 Spike, glasses on the Mac, read-only: run version, id, spatial mode get and both stabilizer ids with GET; verify answers are sane, record the raw frames as fixtures in `tests/fixtures/`, and note the One Pro firmware version in `docs/protocol.md`
 - [ ] 2.5 Spike, reversible setters: set brightness, dimmer, spatial mode, stabilizer and set each back; verify the visible effect on the glasses and the status 0 answers, add the frames to fixtures, and drop any command that misbehaves from the allow-list
 - [ ] 2.6 Spike, two clients: open two connections to 52999 at once and send a getter on each; verify and record in `docs/protocol.md` whether both work (decides whether the panel keeps the connection open, per design risks)
@@ -19,13 +19,13 @@
 
 ## 3. Plugin skeleton
 
-- [ ] 3.1 Copy decky-plugin-template files (`main.py`, `src/`, `plugin.json`, `package.json`, `pnpm-lock.yaml`, `rollup.config.js`, `tsconfig.json`, `decky.pyi`, `.gitignore`), set name "XREAL Deck", author, flags `["debug"]` (no `_root`), MIT `LICENSE`; verify `plugin.json` has no `_root`
-- [ ] 3.2 Make `pnpm i && pnpm build` work on the Mac (remove `@rollup/rollup-linux-x64-musl` if it blocks install); verify `dist/index.js` is produced
-- [ ] 3.3 Write `scripts/package.sh` that builds `xreal-deck.zip` with a top-level `xreal-deck/` folder; verify the zip lists `dist/index.js`, `main.py`, `py_modules/xreal_one.py`, `plugin.json`, `LICENSE`
+- [x] 3.1 Copy decky-plugin-template files (`main.py`, `src/`, `plugin.json`, `package.json`, `pnpm-lock.yaml`, `rollup.config.js`, `tsconfig.json`, `decky.pyi`, `.gitignore`), set name "XREAL Deck", author, flags `["debug"]` (no `_root`), MIT `LICENSE`; verify `plugin.json` has no `_root`
+- [x] 3.2 Make `pnpm i && pnpm build` work on the Mac (remove `@rollup/rollup-linux-x64-musl` if it blocks install); verify `dist/index.js` is produced
+- [x] 3.3 Write `scripts/package.sh` that builds `xreal-deck.zip` with a top-level `xreal-deck/` folder; verify the zip lists `dist/index.js`, `main.py`, `py_modules/xreal_one.py`, `plugin.json`, `LICENSE`
 - [ ] 3.4 Write `scripts/deploy.sh` (sudo on the Deck via the pam_rssh forward, `AGENTS.local.md`) that copies the tree to `~/homebrew/plugins/xreal-deck` and restarts `plugin_loader`
 - [ ] 3.5 Deploy the skeleton with `scripts/deploy.sh` and verify the empty panel shows in the QAM and the backend log in `~/homebrew/logs/xreal-deck/` shows `_main` started; change the panel title, deploy again and verify the change shows up after one run
 - [ ] 3.6 Add TS gates to `mise.toml`/`hk.pkl` (Dev Quality Gates phase B): Oxlint + oxfmt (pre-commit), `tsc --noEmit` with `strict` and Knip (pre-push), OSV-Scanner on `pnpm-lock.yaml` (`check`), latest versions checked at adoption; baseline the template code with safe autofix or narrow exceptions and verify each step fails on a planted violation
-- [ ] 3.7 Add ShellCheck to `hk.pkl` pre-commit for `scripts/package.sh` and `scripts/deploy.sh`; verify it fails on a planted unquoted variable
+- [x] 3.7 Add ShellCheck to `hk.pkl` pre-commit for `scripts/package.sh` and `scripts/deploy.sh`; verify it fails on a planted unquoted variable
 
 ## 4. Backend: glasses control
 

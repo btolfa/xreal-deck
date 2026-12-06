@@ -1,2 +1,7 @@
 AGENTS.local.md
 doc-local/
+node_modules/
+.pnpm-store/
+dist/
+__pycache__/
+/xreal-deck.zip

@@ -1,3 +1,4 @@
 [environment]
-# Decky's embedded Python version is unknown yet; 3.11 until checked on the Deck (openspec task 1.2).
-python-version = "3.11"
+# Decky Loader v3.3.1 embeds Python 3.14 (docs/handoff.md).
+python-version = "3.14"
+extra-paths = ["py_modules"]

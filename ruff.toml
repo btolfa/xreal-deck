@@ -1,5 +1,5 @@
-# Decky's embedded Python version is unknown yet; 3.11 until checked on the Deck (openspec task 1.2).
-target-version = "py311"
+# Decky Loader v3.3.1 embeds Python 3.14 (docs/handoff.md).
+target-version = "py314"
 line-length = 120
 
 [lint]

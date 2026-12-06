@@ -1,0 +1,119 @@
+import asyncio
+import struct
+import unittest
+
+import xreal_one as x
+from fake_glasses import FakeGlasses, frame, response
+
+
+class Codec(unittest.TestCase):
+    # Byte examples from one-xr XrControlCommandParityTest.kt and kevindurb docs/xreal-link-messages.md 13.1.
+
+    def test_request_bodies(self) -> None:
+        self.assertEqual(x.GET_BODY, bytes.fromhex("1800"))
+        self.assertEqual(x.set_int_body(0), bytes.fromhex("1a020800"))
+        self.assertEqual(x.set_int_body(9), bytes.fromhex("1a020809"))
+        self.assertEqual(x.set_int_body(128), bytes.fromhex("1a03088001"))
+
+    def test_frame(self) -> None:
+        self.assertEqual(x.encode_frame(0x271F, 1, x.GET_BODY), bytes.fromhex("271f00000006800000011800"))
+
+    def test_responses(self) -> None:
+        op = x.Op.GET_VERSION
+        self.assertEqual(x.parse_response(op, bytes.fromhex("2200")), {})
+        self.assertEqual(x.parse_response(op, bytes.fromhex("22020800")), {1: 0})
+        self.assertEqual(x.parse_response(op, bytes.fromhex("22021005")), {2: 5})
+        self.assertEqual(x.parse_response(op, bytes.fromhex("22091207") + b"oneprox"), {2: b"oneprox"})
+        with self.assertRaises(x.Rejected) as cm:
+            x.parse_response(op, bytes.fromhex("220308914e"))
+        self.assertEqual(cm.exception.status, 10001)
+        with self.assertRaises(x.ProtocolError):
+            x.parse_response(op, bytes.fromhex("1800"))
+
+    def test_f32_field(self) -> None:
+        # GarfDev float setter `1a 05 0d <f32 LE>`, e.g. screen distance 4.0 m
+        f32 = bytes.fromhex("0d") + struct.pack("<f", 4.0)
+        self.assertEqual(x.decode_fields(bytes.fromhex("1a05") + f32), {3: f32})
+        self.assertEqual(x.decode_fields(f32), {1: 4.0})
+
+    def test_truncated(self) -> None:
+        with self.assertRaises(x.ProtocolError):
+            x.decode_fields(bytes.fromhex("1205ab"))
+
+
+class Client(unittest.IsolatedAsyncioTestCase):
+    async def test_event_between_request_and_answer(self) -> None:
+        async with FakeGlasses() as g:
+            g.answers[x.Op.GET_VERSION] = response(b"\x12\x05" + b"1.8.1")
+            key_event = frame(0x272E, struct.pack("<III", 2, 1, 123) + bytes(52))
+            # temperature notification whose first bytes look like txid 1: must not match, msg_id differs
+            temperature = frame(0x278A, bytes.fromhex("00000001") + b"\x22\x00")
+            g.events_before_answer = [key_event, temperature]
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            self.assertEqual(await c.get_version(), "1.8.1")
+            await c.close()
+
+    async def test_getters_and_setters(self) -> None:
+        async with FakeGlasses() as g:
+            g.answers[x.Op.GET_SPATIAL_MODE] = response()  # proto3: Anchor (0) is left out
+            g.answers[x.Op.GET_STABILIZER] = response(b"\x10\x01")
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            self.assertEqual(await c.get_spatial_mode(), x.SpatialMode.ANCHOR)
+            self.assertTrue(await c.get_stabilizer())
+            await c.set_brightness(6)
+            await c.set_dimmer(x.Dimmer.SHADE)
+            await c.set_spatial_mode(x.SpatialMode.FOLLOW)
+            await c.set_stabilizer(False)
+            self.assertEqual(
+                g.requests[2:],
+                [
+                    (x.Op.SET_BRIGHTNESS, bytes.fromhex("1a020806")),
+                    (x.Op.SET_DIMMER, bytes.fromhex("1a020801")),
+                    (x.Op.SET_SPATIAL_MODE, bytes.fromhex("1a020801")),
+                    (x.Op.SET_STABILIZER, bytes.fromhex("1a020800")),
+                ],
+            )
+            with self.assertRaises(ValueError):
+                await c.set_brightness(10)
+            await c.close()
+
+    async def test_reject(self) -> None:
+        async with FakeGlasses() as g:
+            g.answers[x.Op.SET_DIMMER] = response(bytes.fromhex("08914e"))
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            with self.assertRaises(x.Rejected):
+                await c.set_dimmer(x.Dimmer.THEATRE)
+            await c.close()
+
+    async def test_connect_refused(self) -> None:
+        async with FakeGlasses() as g:
+            port = g.port
+        with self.assertRaises(x.ConnectionClosed):
+            await x.XrealOne.connect("127.0.0.1", port)
+
+    async def test_timeout(self) -> None:
+        async with FakeGlasses() as g:
+            g.answers[x.Op.GET_ID] = None
+            c = await x.XrealOne.connect("127.0.0.1", g.port, timeout_s=0.1)
+            with self.assertRaises(x.Timeout):
+                await c.get_id()
+            await c.close()
+
+    async def test_drop_fails_pending_and_calls_on_close(self) -> None:
+        closed = asyncio.Event()
+        async with FakeGlasses() as g:
+            g.answers[x.Op.GET_ID] = None
+            c = await x.XrealOne.connect("127.0.0.1", g.port, on_close=closed.set)
+            pending = asyncio.create_task(c.get_id())
+            await asyncio.sleep(0.05)
+            g.drop()
+            with self.assertRaises(x.ConnectionClosed):
+                await pending
+            await asyncio.wait_for(closed.wait(), 1)
+            self.assertTrue(c.closed)
+            with self.assertRaises(x.ConnectionClosed):
+                await c.get_id()
+
+
+if __name__ == "__main__":
+    unittest.main()

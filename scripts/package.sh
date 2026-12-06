@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Build xreal-deck.zip for Decky "Install Plugin from ZIP": one top-level xreal-deck/ folder.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+pnpm build
+stage=$(mktemp -d)
+trap 'rm -r "$stage"' EXIT
+out="$stage/xreal-deck"
+mkdir -p "$out/py_modules"
+cp -R dist main.py plugin.json package.json LICENSE "$out/"
+cp py_modules/*.py "$out/py_modules/"
+rm -f xreal-deck.zip
+(cd "$stage" && zip -qr - xreal-deck) >xreal-deck.zip
+unzip -l xreal-deck.zip

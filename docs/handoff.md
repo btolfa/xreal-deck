@@ -115,6 +115,8 @@ themselves (Developer mode → Install Plugin from ZIP); a dev loop that copies 
 
 ## Unchecked
 
-- Python version embedded in the Decky Loader on the Deck.
+- Python version embedded in the Decky Loader on the Deck. **Checked 2026-12-06 on the live Deck:** Decky Loader v3.3.1's
+  `PluginLoader` is a PyInstaller build that embeds Python 3.14 (`libpython3.14.so.1.0`, `cpython-314` extension
+  modules); plugin backends run on it. The Deck's system `python3` (3.14.6) is a separate interpreter.
 - Whether XRGaming and this plugin conflict on the glasses.
 - Command table cross-check between one-xr, xreal-one-cli and GarfDev for One Pro specifically (kevindurb tested a 1S).
