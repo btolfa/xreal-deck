@@ -1,0 +1,29 @@
+# One toolchain for developers and git hooks: `mise install`, then `mise run setup`, then `mise run check`.
+min_version = "2026.12.3"
+
+[tools]
+node = "24"
+# decky-plugin-template requires pnpm 9 for plugin submission CI
+pnpm = "9.15.9"
+uv = "0.13.13"
+hk = "2.15.0"
+pkl = "0.33.1"
+betterleaks = "1.10.1"
+ruff = "0.17.6"
+ty = "1.2.0"
+rumdl = "0.3.11"
+typos = "1.53.0"
+lychee = "0.24.2"
+"github:agent-sh/agnix" = "0.64.1"
+
+[tasks.setup]
+description = "Install the git hooks"
+run = "hk install"
+
+[tasks.check]
+description = "Run every check; a change is not done until this passes"
+run = "hk check --all"
+
+[tasks.fix]
+description = "Apply the automatic fixes"
+run = "hk fix --all"
