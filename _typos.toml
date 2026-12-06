@@ -1,0 +1,3 @@
+[default]
+# bb thread ids, e.g. @thread:thr_x62vumf29w
+extend-ignore-re = ["thr_[a-z0-9]+"]
