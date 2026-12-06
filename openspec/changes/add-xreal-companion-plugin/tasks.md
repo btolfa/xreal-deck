@@ -29,14 +29,14 @@
 
 ## 4. Backend: glasses control
 
-- [ ] 4.1 In `main.py`, hold one client; implement `get_state` (connect with 2 s timeout, device info, spatial mode, stabilizer, last-set brightness/dimmer) and emit `connection` false on disconnect; verify with a unit test using a fake TCP server on localhost: connect, read state, server close → event emitted
-- [ ] 4.2 Implement `set_brightness`, `set_dimmer`, `set_spatial_mode`, `set_stabilizer` returning ok or the error (status or timeout), no retries, last-set values cleared on disconnect; verify unit tests for accept, reject (status 10001) and timeout against the fake server
+- [x] 4.1 In `main.py`, hold one client; implement `get_state` (connect with 2 s timeout, device info, spatial mode, stabilizer, last-set brightness/dimmer) and emit `connection` false on disconnect; verify with a unit test using a fake TCP server on localhost: connect, read state, server close → event emitted
+- [x] 4.2 Implement `set_brightness`, `set_dimmer`, `set_spatial_mode`, `set_stabilizer` returning ok or the error (status or timeout), no retries, last-set values cleared on disconnect; verify unit tests for accept, reject (status 10001) and timeout against the fake server
 
 ## 5. Profiles
 
-- [ ] 5.1 Add built-in profiles and `profiles.json` storage in `DECKY_PLUGIN_SETTINGS_DIR` (atomic write, parse error surfaced, file deleted in `_uninstall`); verify unit tests for save, duplicate name refused, delete, built-ins not deletable, corrupt file reported
-- [ ] 5.2 Implement `apply_profile` in order dimmer, brightness, stabilizer, spatial mode, stopping at the first failure and returning applied/failed; verify unit tests for full success, a rejection midway (later settings not sent) and partial profiles leaving other settings untouched
-- [ ] 5.3 Implement `save_current_profile` including brightness/dimmer only when known; verify a unit test where brightness is unknown
+- [x] 5.1 Add built-in profiles and `profiles.json` storage in `DECKY_PLUGIN_SETTINGS_DIR` (atomic write, parse error surfaced, file deleted in `_uninstall`); verify unit tests for save, duplicate name refused, delete, built-ins not deletable, corrupt file reported
+- [x] 5.2 Implement `apply_profile` in order dimmer, brightness, stabilizer, spatial mode, stopping at the first failure and returning applied/failed; verify unit tests for full success, a rejection midway (later settings not sent) and partial profiles leaving other settings untouched
+- [x] 5.3 Implement `save_current_profile` including brightness/dimmer only when known; verify a unit test where brightness is unknown
 
 ## 6. QAM panel
 

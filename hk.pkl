@@ -28,7 +28,7 @@ local all = (fast) {
     ["ty"] = Builtins.ty
     ["unittest"] {
         glob = List("**/*.py")
-        check = "PYTHONPATH=py_modules uv run --no-project --python 3.14 python -m unittest discover -s tests"
+        check = "PYTHONPATH=py_modules:. uv run --no-project --python 3.14 python -m unittest discover -s tests"
     }
     // the project's TypeScript, not a global one
     ["tsc"] = (Builtins.tsc) { check = "pnpm exec tsc --noEmit -p tsconfig.json" }
