@@ -1,6 +1,6 @@
 {
   "name": "xreal-deck",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Steam Deck Quick Access Menu panel for XREAL One Pro glasses",
   "type": "module",
   "scripts": {
