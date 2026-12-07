@@ -16,10 +16,11 @@ def response(nested: bytes = b"") -> bytes:
 
 
 class FakeGlasses:
-    """Answers every request with `22 00` unless `answers` says otherwise; None means never answer."""
+    """Answers every request with `22 00` unless `answers` says otherwise; None means never answer, a list is used up
+    one answer per request."""
 
     def __init__(self) -> None:
-        self.answers: dict[int, bytes | None] = {}
+        self.answers: dict[int, bytes | list[bytes | None] | None] = {}
         self.events_before_answer: list[bytes] = []
         self.requests: list[tuple[int, bytes]] = []
         self._writers: list[asyncio.StreamWriter] = []
@@ -49,6 +50,8 @@ class FakeGlasses:
                 (txid,) = struct.unpack_from(">I", body)
                 self.requests.append((msg_id, body[4:]))
                 answer = self.answers.get(msg_id, response())
+                if isinstance(answer, list):
+                    answer = answer.pop(0) if answer else response()
                 if answer is None:
                     continue
                 for event in self.events_before_answer:

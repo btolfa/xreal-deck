@@ -80,6 +80,74 @@ class Client(unittest.IsolatedAsyncioTestCase):
                 await c.set_brightness(10)
             await c.close()
 
+    async def test_recenter_frame(self) -> None:
+        async with FakeGlasses() as g:
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            await c.recenter()
+            await c.close()
+            self.assertEqual(g.requests, [(0x2827, bytes.fromhex("1a00"))])
+        self.assertEqual(x.encode_frame(x.Op.RECENTER, 1, x.ACTION_BODY), bytes.fromhex("282700000006800000011a00"))
+
+    async def test_getters_send_only_getter_ids(self) -> None:
+        # a GET body sent to a setter id acts as a set to 0 (0x28A7, docs/protocol.md)
+        getters = [n for n in dir(x.XrealOne) if n.startswith("get_")]
+        async with FakeGlasses() as g:
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            for name in getters:
+                await getattr(c, name)()
+            await c.close()
+        self.assertEqual(len(g.requests), len(getters))
+        for msg_id, body in g.requests:
+            self.assertTrue(x.Op(msg_id).name.startswith("GET_"), x.Op(msg_id).name)
+            self.assertEqual(body, x.GET_BODY)
+
+    async def test_new_setters(self) -> None:
+        async with FakeGlasses() as g:
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            await c.set_colour_temp(8)
+            await c.set_ultrawide(True)
+            await c.set_aspect_ratio(2)
+            await c.set_wear_detection(False)
+            await c.set_sleep_level(3)
+            with self.assertRaises(ValueError):
+                await c.set_colour_temp(9)
+            await c.close()
+        self.assertEqual(
+            g.requests,
+            [
+                (x.Op.SET_COLOUR_TEMP, bytes.fromhex("1a020808")),
+                (x.Op.SET_ULTRAWIDE, bytes.fromhex("1a020801")),
+                (x.Op.SET_ASPECT_RATIO, bytes.fromhex("1a020802")),
+                (x.Op.SET_WEAR_DETECTION, bytes.fromhex("1a020800")),
+                (x.Op.SET_SLEEP_LEVEL, bytes.fromhex("1a020803")),
+            ],
+        )
+
+    async def test_display_setter_retries_busy(self) -> None:
+        busy = response(bytes.fromhex("088927"))  # status 5001
+        async with FakeGlasses() as g:
+            g.answers[x.Op.SET_SPATIAL_MODE] = [busy, busy]
+            g.answers[x.Op.SET_DIMMER] = busy
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            await c.set_spatial_mode(x.SpatialMode.FOLLOW)
+            self.assertEqual([op for op, _ in g.requests], [x.Op.SET_SPATIAL_MODE] * 3)
+            with self.assertRaises(x.Rejected):  # only display setters retry
+                await c.set_dimmer(x.Dimmer.SHADE)
+            self.assertEqual(len(g.requests), 4)
+            await c.close()
+
+    async def test_display_setter_busy_deadline(self) -> None:
+        self.addCleanup(setattr, x, "BUSY_DEADLINE", x.BUSY_DEADLINE)
+        x.BUSY_DEADLINE = 0.6
+        async with FakeGlasses() as g:
+            g.answers[x.Op.SET_ULTRAWIDE] = response(bytes.fromhex("088927"))
+            c = await x.XrealOne.connect("127.0.0.1", g.port)
+            with self.assertRaises(x.Rejected) as cm:
+                await c.set_ultrawide(True)
+            self.assertEqual(cm.exception.status, x.BUSY)
+            self.assertEqual(len(g.requests), 3)
+            await c.close()
+
     async def test_reject(self) -> None:
         async with FakeGlasses() as g:
             g.answers[x.Op.SET_DIMMER] = response(bytes.fromhex("08914e"))
@@ -134,7 +202,12 @@ class RecordedFrames(unittest.IsolatedAsyncioTestCase):
     """Replays frames recorded on a One Pro (tests/fixtures): same request bytes, same decoded answer."""
 
     async def test_replay(self) -> None:
-        exchanges = json.loads((Path(__file__).parent / "fixtures/one_pro_fw_1.9.1.json").read_text())["exchanges"]
+        fixtures = Path(__file__).parent / "fixtures"
+        exchanges = [
+            ex
+            for name in ("one_pro_fw_1.9.1.json", "one_pro_display_settings.json")
+            for ex in json.loads((fixtures / name).read_text())["exchanges"]
+        ]
         async with FakeGlasses() as g:
             for ex in exchanges:
                 with self.subTest(ex["call"], rx=ex["rx"]):

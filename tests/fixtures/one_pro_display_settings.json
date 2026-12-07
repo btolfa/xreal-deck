@@ -1,0 +1,169 @@
+{
+  "source": "XREAL One Pro, firmware 1.9.1.20260820191100, recorded on a Mac with `python -m xreal_one --frames` (openspec change add-display-settings, tasks 2.1-2.7; setters answered status 0, which is left out)",
+  "exchanges": [
+    {
+      "call": "get_colour_temp_count",
+      "args": [],
+      "tx": "281e00000006800000011800",
+      "rx": "281e000000080000000122021009",
+      "result": 9
+    },
+    {
+      "call": "get_colour_temp",
+      "args": [],
+      "tx": "281f00000006800000011800",
+      "rx": "281f000000080000000122021005",
+      "result": 5
+    },
+    {
+      "call": "get_ultrawide",
+      "args": [],
+      "tx": "282500000006800000011800",
+      "rx": "282500000006000000012200",
+      "result": false,
+      "note": "value 0 is left out"
+    },
+    {
+      "call": "get_aspect_ratio_count",
+      "args": [],
+      "tx": "286800000006800000011800",
+      "rx": "2868000000080000000122021009",
+      "result": 9
+    },
+    {
+      "call": "get_aspect_ratio",
+      "args": [],
+      "tx": "286a00000006800000011800",
+      "rx": "286a000000080000000122021001",
+      "result": 1
+    },
+    {
+      "call": "get_wear_detection",
+      "args": [],
+      "tx": "271800000006800000011800",
+      "rx": "2718000000080000000122021001",
+      "result": true
+    },
+    {
+      "call": "get_sleep_level_count",
+      "args": [],
+      "tx": "280500000006800000011800",
+      "rx": "2805000000080000000122021006",
+      "result": 6
+    },
+    {
+      "call": "get_sleep_level",
+      "args": [],
+      "tx": "280600000006800000011800",
+      "rx": "2806000000080000000122021002",
+      "result": 2
+    },
+    {
+      "call": "recenter",
+      "args": [],
+      "tx": "282700000006800000011a00",
+      "rx": "282700000006000000012200",
+      "result": null,
+      "note": "status 0 is left out; task 2.6, in Anchor and in Follow"
+    },
+    {
+      "call": "set_colour_temp",
+      "args": [
+        4
+      ],
+      "tx": "282000000008800000011a020804",
+      "rx": "282000000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_colour_temp",
+      "args": [
+        5
+      ],
+      "tx": "282000000008800000011a020805",
+      "rx": "282000000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_ultrawide",
+      "args": [
+        true
+      ],
+      "tx": "282600000008800000011a020801",
+      "rx": "282600000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_ultrawide",
+      "args": [
+        false
+      ],
+      "tx": "282600000008800000011a020800",
+      "rx": "282600000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_aspect_ratio",
+      "args": [
+        3
+      ],
+      "tx": "286b00000008800000011a020803",
+      "rx": "286b00000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_aspect_ratio",
+      "args": [
+        7
+      ],
+      "tx": "286b00000008800000011a020807",
+      "rx": "286b00000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_aspect_ratio",
+      "args": [
+        2
+      ],
+      "tx": "286b00000008800000011a020802",
+      "rx": "286b00000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_wear_detection",
+      "args": [
+        false
+      ],
+      "tx": "271900000008800000011a020800",
+      "rx": "271900000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_wear_detection",
+      "args": [
+        true
+      ],
+      "tx": "271900000008800000011a020801",
+      "rx": "271900000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_sleep_level",
+      "args": [
+        3
+      ],
+      "tx": "280700000008800000011a020803",
+      "rx": "280700000006000000012200",
+      "result": null
+    },
+    {
+      "call": "set_sleep_level",
+      "args": [
+        2
+      ],
+      "tx": "280700000008800000011a020802",
+      "rx": "280700000006000000012200",
+      "result": null
+    }
+  ]
+}

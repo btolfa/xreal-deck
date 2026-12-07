@@ -23,6 +23,10 @@ _HEADER = struct.Struct(">HI")  # msg_id, length of everything after this field
 _TXID = struct.Struct(">I")
 _REQUEST_BIT = 0x80000000
 GET_BODY = b"\x18\x00"
+BUSY = 5001  # display setters: the glasses answer this for ~3 s after a display change (docs/protocol.md)
+BUSY_DEADLINE = 8.0
+BUSY_PAUSE = 0.25
+ACTION_BODY = b"\x1a\x00"  # field 3, empty message: GarfDev's recenter body; not GET_BODY, which may act as a set
 
 
 class Op(IntEnum):
@@ -38,6 +42,21 @@ class Op(IntEnum):
     GET_SPATIAL_MODE = 0x28B5
     GET_STABILIZER = 0x28A6
     SET_STABILIZER = 0x28A7
+    # add-display-settings, verified in its Mac spike; the counts are CLI-only, the plugin uses constants
+    GET_COLOUR_TEMP_COUNT = 0x281E
+    GET_COLOUR_TEMP = 0x281F
+    SET_COLOUR_TEMP = 0x2820
+    GET_ULTRAWIDE = 0x2825
+    SET_ULTRAWIDE = 0x2826
+    RECENTER = 0x2827
+    GET_ASPECT_RATIO_COUNT = 0x2868
+    GET_ASPECT_RATIO = 0x286A
+    SET_ASPECT_RATIO = 0x286B
+    GET_WEAR_DETECTION = 0x2718
+    SET_WEAR_DETECTION = 0x2719
+    GET_SLEEP_LEVEL_COUNT = 0x2805
+    GET_SLEEP_LEVEL = 0x2806
+    SET_SLEEP_LEVEL = 0x2807
 
 
 class Dimmer(IntEnum):
@@ -49,8 +68,7 @@ class Dimmer(IntEnum):
 class SpatialMode(IntEnum):
     ANCHOR = 0
     FOLLOW = 1
-    SIDE_VIEW = 2
-    ULTRAWIDE = 3
+    SIDE_VIEW = 2  # 3 is not UltraWide: 0x282C = 3 selects Anchor; UltraWide is 0x2825/0x2826, with Anchor only
 
 
 class XrealError(Exception):
@@ -227,6 +245,31 @@ class XrealOne:
     async def get_stabilizer(self) -> bool:
         return bool(await self._get_int(Op.GET_STABILIZER))
 
+    async def get_colour_temp_count(self) -> int:
+        return await self._get_int(Op.GET_COLOUR_TEMP_COUNT)
+
+    async def get_colour_temp(self) -> int:
+        return await self._get_int(Op.GET_COLOUR_TEMP)
+
+    async def get_ultrawide(self) -> bool:
+        return bool(await self._get_int(Op.GET_ULTRAWIDE))
+
+    async def get_aspect_ratio_count(self) -> int:
+        return await self._get_int(Op.GET_ASPECT_RATIO_COUNT)
+
+    async def get_aspect_ratio(self) -> int:
+        """The raw slot; which slot is which format comes from the spike (docs/protocol.md)."""
+        return await self._get_int(Op.GET_ASPECT_RATIO)
+
+    async def get_wear_detection(self) -> bool:
+        return bool(await self._get_int(Op.GET_WEAR_DETECTION))
+
+    async def get_sleep_level_count(self) -> int:
+        return await self._get_int(Op.GET_SLEEP_LEVEL_COUNT)
+
+    async def get_sleep_level(self) -> int:
+        return await self._get_int(Op.GET_SLEEP_LEVEL)
+
     async def set_brightness(self, level: int) -> None:
         if level not in range(10):
             raise ValueError("brightness must be 0..9")
@@ -236,12 +279,46 @@ class XrealOne:
         await self._request(Op.SET_DIMMER, set_int_body(Dimmer(level)))
 
     async def set_spatial_mode(self, mode: SpatialMode) -> None:
-        await self._request(Op.SET_SPATIAL_MODE, set_int_body(SpatialMode(mode)))
+        await self._set_display(Op.SET_SPATIAL_MODE, SpatialMode(mode))
 
     async def set_stabilizer(self, on: bool) -> None:
         await self._request(Op.SET_STABILIZER, set_int_body(int(on)))
 
+    async def set_colour_temp(self, level: int) -> None:
+        if level not in range(9):
+            raise ValueError("colour temperature must be 0..8")
+        await self._request(Op.SET_COLOUR_TEMP, set_int_body(level))
+
+    async def set_ultrawide(self, on: bool) -> None:
+        await self._set_display(Op.SET_ULTRAWIDE, int(on))
+
+    async def set_aspect_ratio(self, slot: int) -> None:
+        """Callers send only slots seen on the glasses: an unsupported slot can produce an EDID that drops video."""
+        await self._set_display(Op.SET_ASPECT_RATIO, slot)
+
+    async def set_wear_detection(self, on: bool) -> None:
+        await self._request(Op.SET_WEAR_DETECTION, set_int_body(int(on)))
+
+    async def set_sleep_level(self, level: int) -> None:
+        await self._request(Op.SET_SLEEP_LEVEL, set_int_body(level))
+
+    async def recenter(self) -> None:
+        await self._request(Op.RECENTER, ACTION_BODY)
+
     # transport
+
+    async def _set_display(self, op: Op, value: int) -> None:
+        """A display setter, sent again while the glasses answer BUSY, until BUSY_DEADLINE."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + BUSY_DEADLINE
+        while True:
+            try:
+                await self._request(op, set_int_body(value))
+                return
+            except Rejected as e:
+                if e.status != BUSY or loop.time() + BUSY_PAUSE > deadline:
+                    raise
+            await asyncio.sleep(BUSY_PAUSE)
 
     async def _get_str(self, op: Op) -> str:
         value = (await self._request(op, GET_BODY)).get(2, b"")
@@ -332,6 +409,21 @@ def _main() -> None:
     sub.add_parser("dimmer", help="get, or set with a value").add_argument(
         "level", nargs="?", choices=[d.name.lower() for d in Dimmer]
     )
+    sub.add_parser("colour-temp", help="get, or set 0-8").add_argument("level", nargs="?", type=int, choices=range(9))
+    sub.add_parser("colour-temp-count", help="number of colour temperature levels")
+    sub.add_parser("ultrawide", help="UltraWide enable: get, or set with a value").add_argument(
+        "state", nargs="?", choices=["on", "off"]
+    )
+    sub.add_parser("aspect-ratio", help="UltraWide format slot: get, or set a slot seen on the glasses").add_argument(
+        "slot", nargs="?", type=int
+    )
+    sub.add_parser("aspect-ratio-count", help="number of aspect-ratio slots")
+    sub.add_parser("recenter", help="recenter the virtual screen")
+    sub.add_parser("wear-detection", help="get, or set with a value").add_argument(
+        "state", nargs="?", choices=["on", "off"]
+    )
+    sub.add_parser("sleep-level", help="sleep timer level: get, or set").add_argument("level", nargs="?", type=int)
+    sub.add_parser("sleep-level-count", help="number of sleep timer levels")
     a = p.parse_args()
 
     def show(direction: str, raw: bytes) -> None:
@@ -361,6 +453,34 @@ def _main() -> None:
                     return (await c.get_dimmer()).name.lower()
                 case "dimmer":
                     return await c.set_dimmer(Dimmer[a.level.upper()])
+                case "colour-temp" if a.level is None:
+                    return await c.get_colour_temp()
+                case "colour-temp":
+                    return await c.set_colour_temp(a.level)
+                case "colour-temp-count":
+                    return await c.get_colour_temp_count()
+                case "ultrawide" if a.state is None:
+                    return "on" if await c.get_ultrawide() else "off"
+                case "ultrawide":
+                    return await c.set_ultrawide(a.state == "on")
+                case "aspect-ratio" if a.slot is None:
+                    return await c.get_aspect_ratio()
+                case "aspect-ratio":
+                    return await c.set_aspect_ratio(a.slot)
+                case "aspect-ratio-count":
+                    return await c.get_aspect_ratio_count()
+                case "recenter":
+                    return await c.recenter()
+                case "wear-detection" if a.state is None:
+                    return "on" if await c.get_wear_detection() else "off"
+                case "wear-detection":
+                    return await c.set_wear_detection(a.state == "on")
+                case "sleep-level" if a.level is None:
+                    return await c.get_sleep_level()
+                case "sleep-level":
+                    return await c.set_sleep_level(a.level)
+                case "sleep-level-count":
+                    return await c.get_sleep_level_count()
         finally:
             await c.close()
         raise AssertionError(a.cmd)

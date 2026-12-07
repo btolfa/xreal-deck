@@ -19,22 +19,36 @@ status 0.
 - **WHEN** the user opens the panel
 - **THEN** the panel shows the level the glasses report
 
-### Requirement: UltraWide format
+### Requirement: UltraWide
 
-The plugin SHALL let the user choose the UltraWide format 21:9, 16:18 or 32:9 and SHALL show the format the glasses
-report. The plugin SHALL send only format values observed on the glasses for these three formats.
+The plugin SHALL let the user switch UltraWide off or to the format 21:9, 16:18 or 32:9 while spatial mode is Anchor,
+and SHALL show whether UltraWide is on and in which format, as the glasses report. UltraWide SHALL be shown on top of
+spatial mode Anchor, not as a spatial mode. The plugin SHALL send only format values observed on the glasses for these
+three formats.
+
+#### Scenario: Turn UltraWide on in Anchor
+
+- **GIVEN** spatial mode is Anchor and UltraWide is off
+- **WHEN** the user selects UltraWide 21:9 and the glasses answer with status 0
+- **THEN** the glasses show UltraWide 21:9, and the panel shows spatial mode Anchor and UltraWide 21:9
 
 #### Scenario: Switch to 32:9 in UltraWide
 
-- **GIVEN** spatial mode is UltraWide with format 21:9
+- **GIVEN** UltraWide is on with format 21:9
 - **WHEN** the user selects 32:9 and the glasses answer with status 0
-- **THEN** the virtual screen becomes 32:9 and the panel shows 32:9
+- **THEN** the virtual screen becomes 32:9 and the panel shows UltraWide 32:9
 
-#### Scenario: Format chosen outside UltraWide
+#### Scenario: UltraWide disabled outside Anchor
 
-- **GIVEN** spatial mode is Anchor
-- **WHEN** the user selects 16:18 and then switches spatial mode to UltraWide
-- **THEN** the virtual screen opens in 16:18
+- **GIVEN** spatial mode is Follow
+- **WHEN** the user opens the panel
+- **THEN** the UltraWide control is disabled and no UltraWide request is sent
+
+#### Scenario: Follow from UltraWide
+
+- **GIVEN** UltraWide is on
+- **WHEN** the user selects spatial mode Follow
+- **THEN** UltraWide turns off, the glasses switch to Follow, and the panel shows Follow with UltraWide off
 
 ### Requirement: Wear detection
 
@@ -44,7 +58,7 @@ state the glasses report.
 #### Scenario: Wear detection off
 
 - **WHEN** the user switches wear detection off and the glasses answer with status 0
-- **THEN** the panel shows wear detection off, and the glasses' own menu shows it off too
+- **THEN** the panel shows wear detection off, and the display stays on when the glasses are taken off
 
 ### Requirement: Sleep timer
 
@@ -74,10 +88,44 @@ wearer. It SHALL be disabled when not connected. A failure SHALL be shown like a
 
 ## MODIFIED Requirements
 
+### Requirement: Change a setting
+
+The plugin SHALL let the user set brightness (0-9), dimmer (clear, shade, theatre), spatial mode (Anchor, Follow,
+Side View) and stabilizer (on, off). A change counts as applied only when the glasses answer with status 0.
+Changes SHALL be sent one at a time, in the order the user made them. A spatial mode or UltraWide change that the
+glasses answer with status 5001 (busy after a display change) SHALL be sent again until it is accepted or 8 seconds
+have passed; no other request is sent again.
+
+#### Scenario: Glasses accept the change
+
+- **WHEN** the user selects dimmer "shade" and the glasses answer with status 0
+- **THEN** the panel shows "shade" as the current dimmer
+
+#### Scenario: Glasses reject the change
+
+- **WHEN** the glasses answer a set request with a non-zero status other than a display change's 5001
+- **THEN** the panel shows an error with that status, keeps the previous value, and does not retry
+
+#### Scenario: Glasses busy after a display change
+
+- **GIVEN** UltraWide is on
+- **WHEN** the user selects Follow and the glasses answer the spatial mode request with 5001 for 3 seconds
+- **THEN** the plugin sends it again until the glasses answer with status 0, and the panel shows Follow
+
+#### Scenario: Slider dragged across several values
+
+- **WHEN** the user drags the colour temperature slider from 2 to 6
+- **THEN** the glasses end on level 6, the value the panel shows
+
+#### Scenario: Glasses do not answer
+
+- **WHEN** the glasses do not answer a request within 2 seconds
+- **THEN** the panel shows a timeout error, keeps the previous value, and does not retry
+
 ### Requirement: Current settings readback
 
 On connect and on every panel open, the plugin SHALL read the current brightness, dimmer, spatial mode, stabilizer,
-colour temperature, UltraWide format, wear detection and sleep timer from the glasses and show them, so changes made
+colour temperature, UltraWide, wear detection and sleep timer from the glasses and show them, so changes made
 with the glasses' buttons are reflected.
 
 #### Scenario: Spatial mode changed on the glasses

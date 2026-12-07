@@ -21,7 +21,11 @@ from xreal_one import (
 
 import decky
 
-SETTINGS = ("dimmer", "brightness", "stabilizer", "spatial_mode")  # also the order a profile is applied in
+# also the order a profile is applied in: UltraWide goes after spatial mode, which leaves UltraWide for Follow
+SETTINGS = ("dimmer", "brightness", "colour_temp", "stabilizer", "spatial_mode", "ultrawide")
+FORMAT_SLOTS = {"21:9": 3, "16:18": 7, "32:9": 2}  # 0x286B slots seen in the glasses' menu (docs/protocol.md)
+ULTRAWIDE = ("off", *FORMAT_SLOTS)
+SLEEP_TIMERS = ("30 s", "5 min", "10 min", "20 min", "1 h", "never")  # sleep level 0-5, from the glasses' menu
 BUILTIN_PROFILES: dict[str, dict[str, Any]] = {
     "XRGaming": {"spatial_mode": "follow", "stabilizer": False},
     "Native": {"spatial_mode": "anchor"},
@@ -39,15 +43,28 @@ def _error(e: XrealError) -> str:
     return str(e)
 
 
+def _named(table: Mapping[str, int], value: int, what: str) -> str:
+    """The name the spike recorded for a raw value; an unknown value is an error, not a guess."""
+    for name, raw in table.items():
+        if raw == value:
+            return name
+    raise XrealError(f"unknown {what} {value}")
+
+
 def _valid(settings: object) -> bool:
     if not isinstance(settings, dict) or not settings or not set(settings) <= set(SETTINGS):
         return False
     checks = {
         "dimmer": lambda v: isinstance(v, str) and v.upper() in Dimmer.__members__,
         "brightness": lambda v: type(v) is int and 0 <= v <= 9,
+        "colour_temp": lambda v: type(v) is int and 0 <= v <= 8,
         "stabilizer": lambda v: type(v) is bool,
         "spatial_mode": lambda v: isinstance(v, str) and v.upper() in SpatialMode.__members__,
+        "ultrawide": lambda v: v in ULTRAWIDE,
     }
+    # UltraWide works only in Anchor
+    if settings.get("ultrawide", "off") != "off" and str(settings.get("spatial_mode", "anchor")).upper() != "ANCHOR":
+        return False
     return all(checks[k](v) for k, v in settings.items())
 
 
@@ -56,6 +73,7 @@ class Plugin:
     client: XrealOne | None = None
     info: Mapping[str, str] = MappingProxyType({})
     _connect_lock: asyncio.Lock | None = None
+    _set_lock: asyncio.Lock | None = None
 
     # --- connection ---------------------------------------------------------
 
@@ -77,6 +95,11 @@ class Plugin:
                 self.client = client
             return self.client
 
+    def _sets(self) -> asyncio.Lock:
+        if self._set_lock is None:
+            self._set_lock = asyncio.Lock()
+        return self._set_lock
+
     async def get_state(self) -> dict[str, Any]:
         try:
             c = await self._connect()
@@ -84,18 +107,38 @@ class Plugin:
             decky.logger.info("not connected: %s", e)
             return {"connected": False}
         state: dict[str, Any] = {"connected": True, **self.info}
-        try:
-            state["brightness"] = await c.get_brightness()
-            state["dimmer"] = (await c.get_dimmer()).name.lower()
-            state["spatial_mode"] = (await c.get_spatial_mode()).name.lower()
-            state["stabilizer"] = await c.get_stabilizer()
-        except XrealError as e:
-            state["error"] = _error(e)
+        # waits for a set in progress: a panel remounted mid-set (a dropdown closing) would read a half-applied change
+        async with self._sets():
+            try:
+                state["brightness"] = await c.get_brightness()
+                state["dimmer"] = (await c.get_dimmer()).name.lower()
+                state["spatial_mode"] = (await c.get_spatial_mode()).name.lower()
+                # outside UltraWide 0x286A reads 1, which is not a format
+                state["ultrawide"] = (
+                    _named(FORMAT_SLOTS, await c.get_aspect_ratio(), "UltraWide format slot")
+                    if await c.get_ultrawide()
+                    else "off"
+                )
+                state["stabilizer"] = await c.get_stabilizer()
+                colour_temp = await c.get_colour_temp()
+                if colour_temp not in range(9):
+                    raise XrealError(f"unknown colour temperature level {colour_temp}")
+                state["colour_temp"] = colour_temp
+                state["wear_detection"] = await c.get_wear_detection()
+                levels = {name: level for level, name in enumerate(SLEEP_TIMERS)}
+                state["sleep_timer"] = _named(levels, await c.get_sleep_level(), "sleep level")
+            except XrealError as e:
+                state["error"] = _error(e)
         return state
 
-    # --- setters: one request each, no retries -----------------------------
+    # --- setters: no retries here; xreal_one resends display setters while the glasses answer busy (5001) ---
 
     async def _set(self, setting: str, value: Any) -> dict[str, Any]:
+        # One set at a time, in call order: concurrent sets (a dragged slider) end on a wrong value on the glasses.
+        async with self._sets():
+            return await self._set_one(setting, value)
+
+    async def _set_one(self, setting: str, value: Any) -> dict[str, Any]:
         try:
             c = self.client
             if c is None or c.closed:
@@ -106,9 +149,29 @@ class Plugin:
                 case "dimmer":
                     await c.set_dimmer(Dimmer[value.upper()])
                 case "spatial_mode":
-                    await c.set_spatial_mode(SpatialMode[value.upper()])
+                    mode = SpatialMode[value.upper()]
+                    in_ultrawide = await c.get_ultrawide()
+                    # UltraWide is Anchor already; Follow and Side View need it off first (0x2826 = 0 lands in Anchor)
+                    if not (in_ultrawide and mode is SpatialMode.ANCHOR):
+                        if in_ultrawide:
+                            await c.set_ultrawide(False)
+                        await c.set_spatial_mode(mode)
+                case "ultrawide" if value == "off":
+                    if await c.get_ultrawide():
+                        await c.set_ultrawide(False)
+                case "ultrawide":
+                    # 0x286B enters UltraWide in that format, or switches it; 0x2826 = 1 would reset the format
+                    await c.set_aspect_ratio(FORMAT_SLOTS[value])
                 case "stabilizer":
                     await c.set_stabilizer(value)
+                case "colour_temp":
+                    await c.set_colour_temp(value)
+                case "wear_detection":
+                    await c.set_wear_detection(value)
+                case "sleep_timer":
+                    await c.set_sleep_level(SLEEP_TIMERS.index(value))
+                case "recenter":
+                    await c.recenter()
         except XrealError as e:
             decky.logger.warning("set %s=%r failed: %s", setting, value, e)
             return {"ok": False, "error": _error(e)}
@@ -125,6 +188,21 @@ class Plugin:
 
     async def set_stabilizer(self, on: bool) -> dict[str, Any]:
         return await self._set("stabilizer", on)
+
+    async def set_colour_temp(self, level: int) -> dict[str, Any]:
+        return await self._set("colour_temp", level)
+
+    async def set_ultrawide(self, value: str) -> dict[str, Any]:
+        return await self._set("ultrawide", value)
+
+    async def set_wear_detection(self, on: bool) -> dict[str, Any]:
+        return await self._set("wear_detection", on)
+
+    async def set_sleep_timer(self, duration: str) -> dict[str, Any]:
+        return await self._set("sleep_timer", duration)
+
+    async def recenter(self) -> dict[str, Any]:
+        return await self._set("recenter", None)
 
     # --- profiles -----------------------------------------------------------
 

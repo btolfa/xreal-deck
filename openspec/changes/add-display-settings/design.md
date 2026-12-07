@@ -15,7 +15,8 @@ What shapes this change:
   to ids a source names as a getter.
 - Spatial mode UltraWide was never tried: the fixture `tests/fixtures/one_pro_fw_1.9.1.json` holds only
   `0x282C` = 1, and `docs/protocol.md` matched only values 0 and 1. GarfDev's app never sends `0x282C` = 3: it enters
-  UltraWide with `0x2826` = 1, and leaves it with `0x2826` = 0 followed by `0x282C`.
+  UltraWide with `0x2826` = 1, and leaves it with `0x2826` = 0 followed by `0x282C`. (The spike settled it
+  differently; see "UltraWide" below.)
 - kevindurb/xreal-linux `docs/findings.md`: the glasses' EDID follows the aspect-ratio mode (UltraWide shows up as a
   3840x1080 monitor), so format and UltraWide changes are a display hot-plug for the host.
 
@@ -76,20 +77,46 @@ If a mapping cannot be learned this way, the setting is dropped.
 - Alternative: try setter values 0..count-1 and watch. Rejected: aspect slots include formats not valid on this
   hardware, and a bad EDID can drop the video link.
 
-### UltraWide: spatial mode stays the switch, a separate format slider
+### UltraWide: its own control, on top of Anchor
 
-The spatial mode slider keeps its UltraWide notch as the only way in and out of UltraWide. A new slider "UltraWide
-format" (21:9, 16:18, 32:9) sets the aspect ratio and is enabled whenever connected; the format applies when
-UltraWide is active.
+UltraWide is a screen mode on top of Anchor, not a fourth spatial mode. The spike (tasks 2.4-2.5,
+`docs/protocol.md`) and the Deck walkthrough (5.1) settled how it works:
 
-How the UltraWide notch is sent is decided by the spike: if `0x282C` = 3 enters UltraWide and `0x28B5` reads 3
-back, nothing changes; otherwise `set_spatial_mode` follows GarfDev (enter with `0x2826` = 1; leave with
-`0x2826` = 0, then `0x282C`). Either way the spec and the panel stay the same. The spike also checks that a format
-set outside UltraWide is used on the next entry (spec scenario "Format chosen outside UltraWide"); if not, the
-format slider is enabled only in UltraWide and the scenario is changed.
+- `0x282C` = 3 does not enter UltraWide (status 0, the glasses go to Anchor), so spatial mode offers only Anchor,
+  Follow and Side View.
+- `0x2825` says whether UltraWide is on, and `0x28B5` reads Anchor while it is. The glasses' menu offers no Follow
+  and no Side View in UltraWide.
+- `0x286B` outside UltraWide enters UltraWide in that format, and switches the format inside it. `0x2826` = 1 inside
+  UltraWide resets the format, so it is never sent. `0x2826` = 0 turns UltraWide off and leaves the glasses in
+  Anchor.
 
-- Alternative: Andromeda's single "Off / 21:9 / 16:18 / 32:9" control. Rejected: it would duplicate the spatial
-  mode's UltraWide notch, so two controls would own one glasses state.
+So the panel has an "UltraWide" control with Off, 21:9 (slot 3), 16:18 (slot 7) and 32:9 (slot 2), enabled in Anchor
+like the glasses' menu, and the state has an `ultrawide` key with one of those values (`0x286A` is read only when
+`0x2825` = 1; outside UltraWide it reads 1, which is not a format). Selecting Follow or Side View while UltraWide is
+on sends `0x2826` = 0, then `0x282C`; selecting Anchor then sends nothing.
+
+Alternative considered:
+
+- Alternative: UltraWide as a fourth spatial mode (this change's first design). Rejected on the Deck: the panel
+  showed "UltraWide" where the glasses show Anchor + UltraWide, and choosing Anchor turned UltraWide off.
+
+### Busy after a display change: resend on 5001
+
+After `0x2826`, `0x282C` or `0x286B` the glasses reject the next of these with status 5001 for about 3 s (3.25 s
+and 3.41 s measured). These three setters are resent on 5001 every 0.25 s until 8 s have passed, in
+`xreal_one.py`; every other status, and 5001 on any other id, fails at once as before. The user chose this scope.
+
+- Alternative: a fixed pause after each display change. Rejected: the busy time is measured, not documented, and a
+  short pause shows 5001 to the user.
+- Alternative: retry every setter on 5001. Rejected: 5001 was seen only after display changes.
+
+### One set at a time
+
+On the Deck, colour temperature 5, 4, 3, 2 sent without waiting for answers read back 3, while the panel showed 2:
+a dragged slider sends a set per notch. `main.py` `_set` holds an `asyncio.Lock`, so sets go one at a time in call
+order. The user chose this over sending only the last value from the panel. `get_state` takes the same lock: closing
+a dropdown remounts the panel, and the new panel's read ran mid-change (UltraWide off, Follow not yet sent) and
+showed Anchor.
 
 ### Recenter: an empty-message request
 
@@ -101,23 +128,26 @@ an action id. The panel shows a "Recenter" `ButtonItem` under spatial mode.
 
 - Colour temperature: `SliderField` 0-8, notch labels only at the ends with the kelvin values the spike confirms
   (or "Warm" / "Cool" if the direction is all we learn), value shown as the level.
-- UltraWide format: `SliderField` with three notches.
+- UltraWide: `DropdownItem` (Off, 21:9, 16:18, 32:9), enabled in Anchor. Not a slider: each step re-plugs the
+  display and blinks, so a choice is applied once, when picked (user, Deck walkthrough).
 - Wear detection: `ToggleField`.
 - Sleep timer: `SliderField` with one notch per level, labelled with durations.
 - Recenter: `ButtonItem`.
 
 All disabled when not connected, errors inline, as today.
 
-### Profiles gain colour temperature and UltraWide format
+### Profiles gain colour temperature and UltraWide
 
-`SETTINGS` becomes `dimmer, brightness, colour_temp, stabilizer, ultrawide_format, spatial_mode`: format before
-spatial mode so a profile enters UltraWide in its own format. `_valid` accepts the new keys, so old
-`profiles.json` files stay valid (all keys optional). Built-in profiles do not change. Wear detection and sleep stay
-out (Non-Goals).
+`SETTINGS` becomes `dimmer, brightness, colour_temp, stabilizer, spatial_mode, ultrawide`: UltraWide goes after
+spatial mode, because Follow and Side View turn it off. `_valid` accepts the new keys, so old `profiles.json`
+files stay valid (all keys optional), and rejects an UltraWide format together with a spatial mode other than
+Anchor. Save current always includes `ultrawide`, "off" when it is off. Built-in profiles do not change. Wear
+detection and sleep stay out (Non-Goals).
 
 ### Readback in `get_state`
 
-`get_state` reads the four new getters after the existing four. A getter that the spike dropped is simply not
+`get_state` reads the new getters after the existing four; `0x286A` only when `0x2825` = 1.
+A getter that the spike dropped is simply not
 read; the state has no key for it and the panel hides that control.
 
 ## Risks / Trade-offs
@@ -128,11 +158,15 @@ read; the state has no key for it and the panel hides that control.
 - [A format or UltraWide change re-plugs the display on the Deck; gamescope may switch resolution or blank] →
   the Mac spike notes what macOS does; the Deck walkthrough checks Game Mode; the README warns if it needs a
   restart of the game.
-- [`0x282C` = 3 may be wrong or do something else] → tried in the spike with the user watching, with
-  `0x282C` = 0 as the way back; fall back to GarfDev's sequence is a decision recorded above, not a runtime branch.
+- [`0x282C` = 3 was wrong: it selects Anchor] → settled by the spike; UltraWide goes through `0x286B` (on, format) and
+  `0x2826` = 0 (off).
+- [A spatial mode "ultrawide" in a hand-edited `profiles.json` is now invalid] → save current never wrote it
+  (`0x28B5` never reads 3), so only hand-edited files are affected; the panel reports the file as unexpected.
+- [The busy time after a display change is measured on one firmware] → the 8 s deadline is more than twice the
+  measured 3.4 s; a longer busy time shows as a rejection with status 5001.
 - [Wear detection off may keep the display on when not worn, so the glasses keep drawing power from the Deck] → the
   toggle shows the glasses' state; the default stays the glasses' own.
-- [Recenter in Follow mode may do nothing visible] → the spike tries it in Anchor and Follow; the spec scenario
+- [Recenter in Follow does nothing visible: the screen already stays centred (spike 2.6)] → the spec scenario
   covers Anchor only.
 - [XRGaming's Breezy draws its own virtual screen; native recenter and UltraWide do not affect it] → README says
   these controls are for native modes.
